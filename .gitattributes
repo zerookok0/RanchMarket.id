@@ -1,0 +1,39 @@
+# =======================================================================
+# Ranch Market 印尼店铺站 —— git 属性
+# 文件：.gitattributes
+#
+# 🔴 为什么要写 `* -text`：
+#   · `bp/` 是面板方给的结账接管包，要求**逐字节一致**（本项目已逐文件 SHA256 比对过）；
+#     若 git 在 Windows 上做 LF→CRLF 转换，仓库/CI 里的 bp 文件就与原包不一致了。
+#   · 本站页面 JS 也不希望被行尾转换影响 diff 噪音。
+#   因此统一声明「不做行尾转换」，同时把二进制类型显式标出来。
+#
+# 入库/出库都不要改行尾 = `-text`（Git 不当作文本处理）。
+# =======================================================================
+
+* -text
+
+# 图片
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.svg binary
+
+# 数据分片（gzip，前端用 DecompressionStream 解压）
+*.gz binary
+
+# 压缩包
+*.zip binary
+
+# 这些类型在 GitHub 上按文本显示（便于 diff 阅读），但不做行尾转换
+*.md -text
+*.js -text
+*.mjs -text
+*.css -text
+*.html -text
+*.json -text
+*.toml -text
+*.txt -text

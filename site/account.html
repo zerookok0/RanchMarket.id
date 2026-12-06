@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Akun saya | Ranch Market</title>
+<link rel="icon" href="/assets/favicon.png">
+<link rel="preconnect" href="https://www.static-src.com" crossorigin>
+<link rel="dns-prefetch" href="https://www.static-src.com">
+<meta name="theme-color" content="#B11016">
+<link rel="stylesheet" href="/assets/base.css">
+<!-- ① UTM 捕获：同步内联，必须最先执行（契约 §3 ①，每个页面都要有，一字不改） -->
+<script>
+(function(){
+  var K=['utm_source','utm_medium','utm_campaign','utm_term','utm_content',
+         'utm_id','fbclid','ttclid','gclid','adset_id','campaign_id',
+         'sub1','sub2','sub3','sub4','sub5'];
+  function grab(q){var o={},p=(q||'').replace(/^\?/,'').split('&');for(var i=0;i<p.length;i++){
+    var kv=p[i].split('=');if(kv.length<2)continue;try{var k=decodeURIComponent(kv[0]);
+    if(K.indexOf(k)!==-1)o[k]=decodeURIComponent(kv.slice(1).join('='));}catch(e){}}return o;}
+  function load(){try{return JSON.parse(sessionStorage.getItem('bp_utm')||'{}')}catch(e){return {}}}
+  function save(o){try{sessionStorage.setItem('bp_utm',JSON.stringify(o))}catch(e){}
+    try{var d=new Date();d.setTime(d.getTime()+7*864e5);
+    document.cookie='bp_utm='+encodeURIComponent(JSON.stringify(o))+'; expires='+d.toUTCString()+'; path=/; SameSite=Lax';}catch(e){}}
+  var cur=load(),add=false;
+  var m=grab(location.search); for(var a in m){cur[a]=m[a];add=true}
+  try{var n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
+    if(n&&n.name){var mm=grab(n.name.split('?')[1]||'');for(var b in mm){cur[b]=mm[b];add=true}}}catch(e){}
+  try{if(document.referrer){var mm2=grab((document.referrer.split('?')[1])||'');
+    for(var c in mm2){if(!cur[c]){cur[c]=mm2[c];add=true}}}}catch(e){}
+  if(add)save(cur);
+  window.__BP_UTM__=cur;
+})();
+</script>
+<!-- 页面级小补丁：base.css 有 .auth-card / .co-card / .field / .empty / .sum-card，
+     缺「账号页两栏布局 + 资料卡 + 头像圆 + 数据行」四个小组件，仅在本页补最小样式。
+     手机端 (≤860px) 收成单栏 + 表单收成一列 → 不会有横向溢出。 -->
+<style>
+  .auth-acts { display: grid; grid-auto-flow: column; gap: 10px; }
+  .acct { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px; align-items: start; padding: 22px 0 60px; }
+  .acct-main { display: grid; gap: 14px; min-width: 0; }
+  .acct-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0; }
+  .acct-card h3 { font-size: 14px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .acct-profile { text-align: center; }
+  .acct-avatar { width: 76px; height: 76px; border-radius: 50%; background: var(--blue-soft); color: var(--blue); display: grid; place-items: center; font-size: 30px; font-weight: 800; margin: 6px auto 10px; }
+  .acct-profile .nm { font-size: 16px; font-weight: 700; }
+  .acct-profile .em { font-size: 12.5px; color: var(--muted); word-break: break-all; }
+  .acct-meta { text-align: left; margin-top: 14px; border-top: 1px solid var(--line-2); padding-top: 10px; }
+  .acct-meta .r { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; padding: 5px 0; color: var(--ink-2); }
+  .acct-meta .r b { font-weight: 700; }
+  .acct-meta .r span { color: var(--muted); flex: none; }
+  .acct-row { border: 1px solid var(--line); border-radius: 8px; padding: 12px; font-size: 13px; margin-bottom: 10px; }
+  .acct-row:last-child { margin-bottom: 0; }
+  .acct-row .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .acct-row .no { font-weight: 700; color: var(--blue); }
+  .acct-row .when { margin-left: auto; font-size: 11.5px; color: var(--muted-2); }
+  .acct-row .sub { font-size: 12px; color: var(--muted); margin-top: 6px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .acct-acts { display: flex; gap: 10px; flex-wrap: wrap; }
+  @media (max-width: 860px) {
+    .acct { grid-template-columns: 1fr; gap: 14px; padding: 14px 0 90px; }
+    .acct .field-row { grid-template-columns: 1fr; }
+    .acct-card { padding: 14px; }
+  }
+</style>
+</head>
+<body>
+<header id="site-header" class="header"></header>
+<main class="wrap">
+  <div class="crumb"><a href="/">Beranda</a><span class="sep">›</span><span>Akun saya</span></div>
+  <!-- 容器用 class 定位（不用 id），也不往 base.css 添新组件（规范 §0.4） -->
+  <div class="acct-root-box"></div>
+</main>
+<footer id="site-footer" class="footer"></footer>
+<script src="/assets/app.js"></script>
+<script src="/assets/account.js"></script>
+</body>
+</html>

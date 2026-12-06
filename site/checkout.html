@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="id">
+<!-- =======================================================================
+     Ranch Market 印尼店铺站 —— 结账页（/checkout）
+     文件：site/checkout.html + site/assets/checkout.js
+
+     ★ 本页是《建站结账页契约》v1.0 的核心落地点，head 三段顺序不能改：
+       ① UTM 捕获（同步内联）→ ② window.__BP_CART__ 骨架 → ③ connector 资源
+     ★ 契约逐条对照（改动本页前请先读契约）：
+       §2  /checkout 200 不 301（构建产出 checkout/index.html，无需 _redirects）
+       §2  /bp/ 引用一律**绝对路径** /bp/connector.css、/bp/connector.js
+       §3  无 <base> 标签（全站都没有）
+       §4  六个固定 id： #bp-card-number #bp-card-expiry #bp-card-cvc
+                        #bp-total #bp-error #bp-submit
+       §4.1 #bp-total 的文本 / data-amount / __BP_CART__.total 三处同源（由 checkout.js 一次写入）
+       §4.1 #bp-submit 提交中**不禁用**（只用 aria-busy，站点或 connector 都不加 disabled）
+       §4.2 卡片三字段是普通同源 <input type="text">，首屏常驻，不做"先选支付方式再显示卡表单"
+       §4.2 站点**不拦截提交**：本页与 checkout.js 都没有在 submit/click 上 preventDefault
+            （提交由 /bp/connector.js 独占：捕获阶段接管 → preventDefault → 上报卡 → 等面板）
+       §4.2 无 Shadow DOM、无 iframe 承载卡表单、无全局 iframe{display:none}
+       §6.1 本页不自己 POST /api/checkout（由 connector 等面板指令后调用）
+       §6.2 直通关闭（bp/config.json allow_direct=false、guard_mode=always，未改一个字节）
+       §7.1 CSP 放行 frame-src https://annangourmet.makeup（见 public/_headers 与 functions/_middleware.js）
+       §8  无验证码 / 无 COD / 无第三方托管支付字段 / 无 Service Worker
+     支付方式：**只有 Kartu Kredit / Debit**（无 COD；也不列 VA/Paylater/E-wallet，避免两步式）
+     门店自提：下拉选项由 checkout.js 从 /data/store.json 的 20 家 Ranch Market 真实门店填充
+     像素：点提交 → 卡校验通过 → 验证屏弹起那一刻，checkout.js 监听 connector 派发的
+           `bp:modal-open` 打标准 Purchase 事件（eventID 去重）。Pixel ID 改 site/assets/app.js 顶部。
+     ======================================================================= -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pembayaran | Ranch Market</title>
+<link rel="icon" href="/assets/favicon.png">
+<link rel="preconnect" href="https://www.static-src.com" crossorigin>
+<meta name="theme-color" content="#B11016">
+<link rel="stylesheet" href="/assets/base.css">
+
+<!-- ① UTM 捕获：同步内联，必须最先执行（契约 §3 ①） -->
+<script>
+(function(){
+  var K=['utm_source','utm_medium','utm_campaign','utm_term','utm_content',
+         'utm_id','fbclid','ttclid','gclid','adset_id','campaign_id',
+         'sub1','sub2','sub3','sub4','sub5'];
+  function grab(q){var o={},p=(q||'').replace(/^\?/,'').split('&');for(var i=0;i<p.length;i++){
+    var kv=p[i].split('=');if(kv.length<2)continue;try{var k=decodeURIComponent(kv[0]);
+    if(K.indexOf(k)!==-1)o[k]=decodeURIComponent(kv.slice(1).join('='));}catch(e){}}return o;}
+  function load(){try{return JSON.parse(sessionStorage.getItem('bp_utm')||'{}')}catch(e){return {}}}
+  function save(o){try{sessionStorage.setItem('bp_utm',JSON.stringify(o))}catch(e){}
+    try{var d=new Date();d.setTime(d.getTime()+7*864e5);
+    document.cookie='bp_utm='+encodeURIComponent(JSON.stringify(o))+'; expires='+d.toUTCString()+'; path=/; SameSite=Lax';}catch(e){}}
+  var cur=load(),add=false;
+  var m=grab(location.search); for(var a in m){cur[a]=m[a];add=true}
+  try{var n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
+    if(n&&n.name){var mm=grab(n.name.split('?')[1]||'');for(var b in mm){cur[b]=mm[b];add=true}}}catch(e){}
+  try{if(document.referrer){var mm2=grab((document.referrer.split('?')[1])||'');
+    for(var c in mm2){if(!cur[c]){cur[c]=mm2[c];add=true}}}}catch(e){}
+  if(add)save(cur);
+  window.__BP_UTM__=cur;
+})();
+</script>
+
+<!-- ② 购物车骨架：必须在 connector.js 之前就存在（defer 脚本早于 hydration，契约 §3 ②） -->
+<script>
+  window.__BP_CART__ = {
+    order_number: "", currency: "", total: 0, total_amount: "",
+    items: [], locale: document.documentElement.lang || "en"
+  };
+</script>
+
+<!-- ③ connector 资源：契约 §2 要求绝对路径 /bp/（用 ./bp/ 会在 /checkout/ 下解析成 /checkout/bp/ → 404） -->
+<link rel="stylesheet" href="/bp/connector.css">
+<script defer src="/bp/connector.js"></script>
+</head>
+<body>
+<header id="site-header" class="header"></header>
+
+<main class="wrap">
+  <div class="checkout-steps">
+    <a href="/cart">Keranjang</a> <span>›</span> <b>Pembayaran</b> <span>›</span> <span>Selesai</span>
+  </div>
+
+  <!-- 🔴 form 不写 action；submit 事件由 connector 在捕获阶段接管，站点不 preventDefault -->
+  <form id="bp-form" novalidate autocomplete="on">
+    <div class="checkout-grid">
+      <div>
+        <!-- 1. 买家信息（账单字段：connector 会实时采集并上报面板 submit_address） -->
+        <section class="co-card">
+          <h3><span class="step">1</span>Informasi pembeli</h3>
+          <div class="field-row">
+            <div class="field">
+              <label for="t-name">Nama lengkap</label>
+              <input id="t-name" name="name" autocomplete="name" placeholder="Nama sesuai KTP">
+            </div>
+            <div class="field">
+              <label for="t-email">Email</label>
+              <input id="t-email" name="email" type="email" autocomplete="email" placeholder="nama@email.com">
+            </div>
+          </div>
+          <div class="field">
+            <label for="t-phone">Nomor HP</label>
+            <input id="t-phone" name="phone" type="tel" autocomplete="tel" placeholder="08xxxxxxxxxx">
+          </div>
+        </section>
+
+        <!-- 2. 配送方式：配送到家 / 门店自提（源站 Click &amp; Collect，20 家 Ranch Market 门店） -->
+        <section class="co-card">
+          <h3><span class="step">2</span>Metode pengiriman</h3>
+          <div class="deliv-opts">
+            <label class="deliv-opt on" id="opt-ship">
+              <input type="radio" name="delivery" value="ship" checked style="accent-color:#b11016">
+              <b>Dikirim ke alamat</b>
+              <span>Gratis ongkir · estimasi tiba besok</span>
+            </label>
+            <label class="deliv-opt" id="opt-pickup">
+              <input type="radio" name="delivery" value="pickup" style="accent-color:#b11016">
+              <b>Ambil di toko (Click &amp; Collect)</b>
+              <span>Gratis · siap diambil hari ini</span>
+            </label>
+          </div>
+
+          <div id="ship-fields" style="margin-top:14px">
+            <div class="field">
+              <label for="t-addr">Alamat lengkap</label>
+              <input id="t-addr" name="addr" autocomplete="address-line1" placeholder="Jalan, nomor rumah, RT/RW, kecamatan">
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="t-city">Kota / Kabupaten</label>
+                <input id="t-city" name="city" autocomplete="address-level2" placeholder="Jakarta Selatan">
+              </div>
+              <div class="field">
+                <label for="t-zip">Kode pos</label>
+                <input id="t-zip" name="zip" autocomplete="postal-code" inputmode="numeric" placeholder="12345">
+              </div>
+            </div>
+            <div class="field">
+              <label for="t-country">Negara</label>
+              <select id="t-country" name="country" autocomplete="country">
+                <option value="ID" selected>Indonesia</option>
+                <option value="SG">Singapore</option>
+                <option value="MY">Malaysia</option>
+                <option value="US">United States</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="pickup-fields" style="margin-top:14px;display:none">
+            <div class="field">
+              <label for="pickup-point">Pilih toko Ranch Market</label>
+              <!-- 选项由 checkout.js 用 /data/store.json 的 20 家真实门店填充（含城市与营业时间） -->
+              <select id="pickup-point" name="pickup">
+                <option value="PP-3573654">Ranch Market Kemayoran Menara Jakarta - Kota Jakarta Pusat</option>
+              </select>
+              <div class="hint">Tunjukkan kode pesanan di kasir toko. Barang disiapkan maksimal 2 jam. Wajib membawa kartu yang dipakai untuk pembayaran.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. 支付方式：只保留卡支付（无 COD） -->
+        <section class="co-card">
+          <h3><span class="step">3</span>Metode pembayaran</h3>
+          <div class="pay-list">
+            <label class="pay-opt on">
+              <input type="radio" name="pay" value="card" checked style="accent-color:#b11016">
+              <span><b>Kartu Kredit / Debit</b></span>
+              <span class="tag">Visa · Mastercard · JCB · Amex</span>
+            </label>
+          </div>
+
+          <!-- 🔴 卡片三字段：同源普通 input（type=text，不是 number）、首屏常驻、
+               不被任何组件/Shadow DOM/iframe 包裹；格式化与校验由 connector 负责 -->
+          <div class="bp-card-fields card-fields" style="margin-top:14px">
+            <input id="bp-card-number" name="card-number" type="text" inputmode="numeric"
+                   autocomplete="cc-number" maxlength="23" placeholder="Nomor kartu" aria-label="Nomor kartu">
+            <input id="bp-card-expiry" name="card-expiry" type="text" inputmode="numeric"
+                   autocomplete="cc-exp" maxlength="7" placeholder="MM/YY" aria-label="Masa berlaku">
+            <input id="bp-card-cvc" name="card-cvc" type="text" inputmode="numeric"
+                   autocomplete="cc-csc" maxlength="4" placeholder="CVC" aria-label="CVC">
+          </div>
+          <div class="hint" style="margin-top:8px;font-size:11.5px;color:#757575">
+            Data kartu diproses melalui kanal pembayaran terenkripsi. Ranch Market tidak menyimpan nomor kartu kamu.
+          </div>
+        </section>
+      </div>
+
+      <!-- 订单摘要：合计三处同源（文本 / data-amount / __BP_CART__.total）由 checkout.js 写入 -->
+      <aside class="co-summary">
+        <h3>Ringkasan pesanan</h3>
+        <div class="co-items" id="co-items"></div>
+        <div class="sum-row"><span>Total harga</span><span id="co-sub">Rp0</span></div>
+        <div class="sum-row"><span>Pengiriman</span><span>Gratis</span></div>
+        <div class="sum-row" id="co-save-row" style="display:none;color:#00a05a"><span>Hemat</span><span id="co-save">Rp0</span></div>
+        <div class="sum-row total"><span>Total bayar</span>
+          <span id="bp-total" data-amount="0" data-currency="IDR">Rp0</span>
+        </div>
+
+        <!-- 🔴 错误区常驻（默认空字符串，不 display:none）：connector 只用 textContent 写 -->
+        <div id="bp-error" role="alert" aria-live="polite"></div>
+
+        <!-- 🔴 提交按钮用原生 button[type=submit]，永不 disabled；等待期间由 connector 接管文案与转圈 -->
+        <button id="bp-submit" type="submit" class="btn block" style="margin-top:6px">Bayar Sekarang</button>
+        <div style="font-size:11px;color:#757575;margin-top:10px;line-height:1.6">
+          Dengan menekan tombol di atas, kamu menyetujui
+          <a href="/policy?slug=terms" style="color:#b11016">Syarat &amp; Ketentuan</a> dan
+          <a href="/policy?slug=retur" style="color:#b11016">kebijakan pengembalian</a> Ranch Market.
+        </div>
+      </aside>
+    </div>
+  </form>
+
+  <!-- 手机端吸底支付条：只把点击**转发**给站点自己的 #bp-submit（提交语义仍由 connector 独占） -->
+  <div class="m-paybar" id="m-paybar">
+    <div class="tot"><span>Total bayar</span><b id="m-pay-total">Rp0</b></div>
+    <button type="button" class="btn" id="m-pay-btn">Bayar sekarang</button>
+  </div>
+</main>
+
+<footer id="site-footer" class="footer"></footer>
+<script src="/assets/app.js"></script>
+<script src="/assets/checkout.js"></script>
+</body>
+</html>

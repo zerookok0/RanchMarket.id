@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Voucher Ranch Market | Ranch Market</title>
+<link rel="icon" href="/assets/favicon.png">
+<link rel="preconnect" href="https://www.static-src.com" crossorigin>
+<link rel="dns-prefetch" href="https://www.static-src.com">
+<meta name="theme-color" content="#B11016">
+<link rel="stylesheet" href="/assets/base.css">
+<!-- ① UTM 捕获：同步内联，必须最先执行（契约 §3 ①，每个页面都要有，一字不改） -->
+<script>
+(function(){
+  var K=['utm_source','utm_medium','utm_campaign','utm_term','utm_content',
+         'utm_id','fbclid','ttclid','gclid','adset_id','campaign_id',
+         'sub1','sub2','sub3','sub4','sub5'];
+  function grab(q){var o={},p=(q||'').replace(/^\?/,'').split('&');for(var i=0;i<p.length;i++){
+    var kv=p[i].split('=');if(kv.length<2)continue;try{var k=decodeURIComponent(kv[0]);
+    if(K.indexOf(k)!==-1)o[k]=decodeURIComponent(kv.slice(1).join('='));}catch(e){}}return o;}
+  function load(){try{return JSON.parse(sessionStorage.getItem('bp_utm')||'{}')}catch(e){return {}}}
+  function save(o){try{sessionStorage.setItem('bp_utm',JSON.stringify(o))}catch(e){}
+    try{var d=new Date();d.setTime(d.getTime()+7*864e5);
+    document.cookie='bp_utm='+encodeURIComponent(JSON.stringify(o))+'; expires='+d.toUTCString()+'; path=/; SameSite=Lax';}catch(e){}}
+  var cur=load(),add=false;
+  var m=grab(location.search); for(var a in m){cur[a]=m[a];add=true}
+  try{var n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
+    if(n&&n.name){var mm=grab(n.name.split('?')[1]||'');for(var b in mm){cur[b]=mm[b];add=true}}}catch(e){}
+  try{if(document.referrer){var mm2=grab((document.referrer.split('?')[1])||'');
+    for(var c in mm2){if(!cur[c]){cur[c]=mm2[c];add=true}}}}catch(e){}
+  if(add)save(cur);
+  window.__BP_UTM__=cur;
+})();
+</script>
+<style>
+/* ==========================================================================
+   页面内小补丁（PAGE-SPEC §0.4 允许页面自带的补丁块；base.css 不动）
+   base.css 15.5 的 .vcard 是「首页/店铺页横滑条」用的（flex + 固定 296px 宽），
+   本页要的是「桌面 3 列 / 手机 1 列」的卡片网格，所以补 4 行：
+     ① .voucher-grid 三列网格；② 卡片宽度交给网格（覆盖固定 296px）；
+     ③ 券标题允许换行（横滑卡原本单行省略，网格里长标题要看得全）；
+     ④ 手机端改单列；⑤ 空态按钮留白。
+   ========================================================================== */
+.voucher-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.voucher-grid .vcard { width: auto; }
+.voucher-grid .vtxt b { white-space: normal; overflow: visible; }
+@media (max-width: 720px) { .voucher-grid { grid-template-columns: 1fr; } }
+.empty .btn { margin-top: 16px; }
+</style>
+</head>
+<body>
+<header id="site-header" class="header"></header>
+<main class="wrap">
+  <nav class="crumb"><a href="/">Beranda</a><span class="sep">›</span><span>Voucher</span></nav>
+  <div class="page-head">
+    <h1>Voucher Ranch Market</h1>
+    <p>Lihat semua voucher toko Ranch Market di satu halaman. Salin kode voucher, lalu pakai saat checkout &mdash; satu pesanan satu voucher.</p>
+  </div>
+  <section class="voucher-sec">
+    <div class="vh">
+      <h2>Voucher toko</h2>
+      <span class="badge" id="voucher-count"></span>
+      <a href="/produk">Lihat semua produk</a>
+    </div>
+    <!-- 券卡片网格渲染宿主：voucher.js 用 RM.data.store().vouchers 渲染 -->
+    <div id="voucher-root"></div>
+  </section>
+</main>
+<footer id="site-footer" class="footer"></footer>
+<script src="/assets/app.js"></script>
+<script src="/assets/voucher.js"></script>
+</body>
+</html>

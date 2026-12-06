@@ -1,0 +1,37 @@
+# =======================================================================
+# Ranch Market 印尼店铺站 —— Cloudflare Pages 响应头
+# 文件：public/_headers
+# 与 functions/_middleware.js 是同一套值（双份）：静态资源命中的请求由这里带头，
+# Functions 响应由 middleware 带头。
+#
+# 《建站结账页契约》v1.0 §7.1 方案 A：
+#   · script-src 只有 'unsafe-inline'，**绝不能出现 nonce-/sha256-**（出现则 unsafe-inline 被整体忽略）
+#   · frame-src 必须放行面板域 https://annangourmet.makeup（验证屏从面板域加载）
+#   · connect-src 必须带 wss://annangourmet.makeup
+#   · base-uri 'self'、无 sandbox、无 require-trusted-types、不发 X-Frame-Options: DENY
+# =======================================================================
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https://annangourmet.makeup wss://annangourmet.makeup; frame-src 'self' https://annangourmet.makeup; base-uri 'self'; form-action 'self'; object-src 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: payment=(self), clipboard-write=(self)
+
+# /bp/ 结账接管包（面板方提供，一个字节不改）——短缓存便于换包
+/bp/*
+  Cache-Control: public, max-age=300
+
+# 数据分片：索引与详情长缓存；店铺元信息短缓存
+/data/index.json.gz
+  Cache-Control: public, max-age=86400
+/data/pd/*
+  Cache-Control: public, max-age=86400
+/data/rv/*
+  Cache-Control: public, max-age=86400
+/data/*
+  Cache-Control: public, max-age=3600
+
+/assets/*
+  Cache-Control: public, max-age=3600
+
+/_headers
+  Cache-Control: no-store

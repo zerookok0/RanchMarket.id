@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="id">
+<head>
+<!--
+  ==========================================================================
+  Ranch Market 印尼店铺站（blibli 店铺 RAM-70107 1:1 复刻）
+  文件：site/product.html —— 商品详情页（PDP）外壳
+
+  用途：/p/<slug>/ps--<id>（兼容 /p/<id>、/is--<id>）商品详情页的静态外壳。
+        本页只放三个容器，全部内容由 site/assets/product.js 渲染：
+          ① nav#pdp-crumb  面包屑容器（Beranda › L1 › L2 › 商品名，逐级可点）
+          ② div#pdp-root   主体容器（图集 / 价格 / 变体 / 数量 / 加购 / 自提 / 卖家卡 /
+                            保障条 / 4 个 tab / 手机吸底三键；脚本渲染前是骨架块，不白屏）
+          ③ div#sticky-buy 桌面吸底购买条容器（滚过购买按钮后由 JS 显示）
+
+  依赖：/assets/base.css（只读，不修改）、/assets/app.js（RM 命名空间，不修改）、
+        /assets/product.js（本页逻辑，第一行调用 RM.mount() 装配头部/页脚/移动底栏）
+  关键行为：本页**不写头部页脚**（由 RM.mount() 装配）；UTM 内联脚本按《页面/模块开发规范》
+        第 1 节原样照抄，必须最先执行；不注册 Service Worker、不写任何全局 iframe 规则。
+  契约相关：《建站结账页契约》v1.0 §3 ①（UTM 捕获）/ §4.2（禁止全局规则与捕获阶段
+        preventDefault）。本页的吸底条与手机三键都不阻拦任何默认行为。
+  ==========================================================================
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Detail Produk | Ranch Market</title>
+<meta name="description" content="Detail produk Ranch Market. Produk original, gratis ongkir, dan bisa ambil sendiri di 20 gerai Ranch Market (Click &amp; Collect).">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="preconnect" href="https://www.static-src.com" crossorigin>
+<link rel="dns-prefetch" href="https://www.static-src.com">
+<meta name="theme-color" content="#B11016">
+<link rel="stylesheet" href="/assets/base.css">
+<!-- ① UTM 捕获：同步内联，必须最先执行（契约 §3 ①，每个页面都要有，一字不改） -->
+<script>
+(function(){
+  var K=['utm_source','utm_medium','utm_campaign','utm_term','utm_content',
+         'utm_id','fbclid','ttclid','gclid','adset_id','campaign_id',
+         'sub1','sub2','sub3','sub4','sub5'];
+  function grab(q){var o={},p=(q||'').replace(/^\?/,'').split('&');for(var i=0;i<p.length;i++){
+    var kv=p[i].split('=');if(kv.length<2)continue;try{var k=decodeURIComponent(kv[0]);
+    if(K.indexOf(k)!==-1)o[k]=decodeURIComponent(kv.slice(1).join('='));}catch(e){}}return o;}
+  function load(){try{return JSON.parse(sessionStorage.getItem('bp_utm')||'{}')}catch(e){return {}}}
+  function save(o){try{sessionStorage.setItem('bp_utm',JSON.stringify(o))}catch(e){}
+    try{var d=new Date();d.setTime(d.getTime()+7*864e5);
+    document.cookie='bp_utm='+encodeURIComponent(JSON.stringify(o))+'; expires='+d.toUTCString()+'; path=/; SameSite=Lax';}catch(e){}}
+  var cur=load(),add=false;
+  var m=grab(location.search); for(var a in m){cur[a]=m[a];add=true}
+  try{var n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
+    if(n&&n.name){var mm=grab(n.name.split('?')[1]||'');for(var b in mm){cur[b]=mm[b];add=true}}}catch(e){}
+  try{if(document.referrer){var mm2=grab((document.referrer.split('?')[1])||'');
+    for(var c in mm2){if(!cur[c]){cur[c]=mm2[c];add=true}}}}catch(e){}
+  if(add)save(cur);
+  window.__BP_UTM__=cur;
+})();
+</script>
+<!--
+  ② 页面内极小样式补丁：只补 base.css 未覆盖的必要声明，不新造业务类名、不改版式度量。
+     base.css 第 07 段（PDP）与第 15.1 段（品牌色改写）都是只读文件，缺的这几条写在这里。
+-->
+<style>
+/* ① .gallery .main 需要定位上下文：手机端的 .m-back（返回圆钮）与 .m-count（1/N 计数）
+      在 base.css 里是 position:absolute，但没有任何祖先元素带 position，
+      不补的话它们会以视口为基准跑到屏幕角落，而不是贴在主图上。 */
+.gallery .main { position: relative; }
+/* ② .m-back 在本页是 <button>（JS 走 history.back()，全程不调 preventDefault），
+      base.css 只给了圆形外观，需要清掉浏览器默认边框/内边距。 */
+.m-back { border: 0; padding: 0; }
+/* ③ base.css 的 .opt 是按 <button>（可选变体）设计的；本页按规范用 .opt 做「展示项」
+      <span>（索引行没有多变体 SKU 数据时只展示真实字段，绝不假装可选、绝不编造 SKU 价格），
+      显式 display 才能让 height/min-width 生效。 */
+.opt { display: inline-flex; align-items: center; justify-content: center; }
+/* ④ 自提门店行用 <label class="pt"> + 原生 radio 实现真正的单选；base.css 15.11 只给了选中底色。 */
+.pickup .pt { cursor: pointer; }
+/* ⑤ 评论头像：base.css 只有 .seller-card .av，评论列表的 av 需要同款圆形块。 */
+.review .av { width: 26px; height: 26px; border-radius: 50%; overflow: hidden; flex: none; background: var(--blue-soft); color: var(--blue); display: grid; place-items: center; font-size: 11.5px; font-weight: 700; object-fit: cover; }
+/* ⑥ 保障条双端分流：手机端用 .m-trust（base.css 自带「桌面隐藏 / ≤720 显示」），
+      桌面这行 .chip-row 在 ≤720 隐藏，避免同屏出现两条内容重复的保障条（只按 id 做断点，不新增类名）。 */
+@media (max-width: 720px) { #pdp-trust-desk { display: none; } }
+/* ⑦ 品牌色补齐：base.css 手机 PDP 块里有一处硬编码价格蓝 #006dea 与两处硬编码描边蓝
+      #1d8fff（15.1 段「只改 6 行变量就全站换色」覆盖不到它们），这里按品牌主色改回 var(--blue)。
+      只改颜色，不动任何尺寸/间距。 */
+@media (max-width: 720px) {
+  .pdp-price { color: var(--blue); }
+  .m-bar .m-chat { background: #fff; border-color: var(--blue); color: var(--blue); }
+  .m-bar .m-buy { box-shadow: inset 0 0 0 1px var(--blue); }
+}
+/* ⑧ Ulasan 的评分汇总（base.css 第 07 段 .rating-sum 固定 190px + 1fr，没有手机断点）：
+   320–414px 宽的小屏上右列只剩几十像素，.bars .row 的 44px/1fr/38px 三列会被裁掉并横向溢出。
+   ≤720 断点改成上下堆叠（源站手机版 Ulasan 也是大分数在上、分布条在下）。 */
+@media (max-width: 720px) {
+  .rating-sum { grid-template-columns: 1fr; gap: 14px; }
+}
+</style>
+</head>
+<body>
+<header id="site-header" class="header"></header>
+<main class="wrap">
+  <!-- ① 面包屑容器（JS 渲染 Beranda › L1 › L2 › 商品名；类目值反查失败时只链 Beranda） -->
+  <nav class="crumb" id="pdp-crumb" aria-label="Breadcrumb"><a href="/">Beranda</a></nav>
+
+  <!-- ② 主体容器；脚本渲染前的骨架块（避免白屏），渲染完成会把 aria-busy 置 false -->
+  <div id="pdp-root" aria-busy="true">
+    <div class="pdp">
+      <div class="gallery">
+        <div class="main sk"></div>
+        <div class="thumbs">
+          <span class="sk" style="width:62px;height:62px;display:block;flex:none"></span>
+          <span class="sk" style="width:62px;height:62px;display:block;flex:none"></span>
+          <span class="sk" style="width:62px;height:62px;display:block;flex:none"></span>
+          <span class="sk" style="width:62px;height:62px;display:block;flex:none"></span>
+        </div>
+        <div class="share"><span class="sk" style="width:64px;height:14px;display:block"></span></div>
+      </div>
+      <div>
+        <div class="sk" style="height:24px;width:88%"></div>
+        <div class="sk" style="height:24px;width:62%;margin-top:8px"></div>
+        <div class="sk" style="height:32px;width:40%;margin-top:16px"></div>
+        <div class="sk" style="height:14px;width:52%;margin-top:12px"></div>
+        <div class="sk" style="height:70px;width:100%;margin-top:18px"></div>
+        <div class="sk" style="height:96px;width:100%;margin-top:14px"></div>
+        <div class="sk" style="height:44px;width:100%;margin-top:18px"></div>
+      </div>
+      <div class="side">
+        <div class="sk" style="height:120px;width:100%"></div>
+        <div class="sk" style="height:180px;width:100%;margin-top:12px"></div>
+      </div>
+    </div>
+  </div>
+</main>
+<footer id="site-footer" class="footer"></footer>
+
+<!-- ③ 桌面吸底购买条容器（滚过购买按钮后显示；≤720 端由 base.css 用 !important 关闭，改用 .m-bar） -->
+<div class="sticky-buy" id="sticky-buy" hidden>
+  <div class="wrap in">
+    <img id="sb-img" src="/assets/placeholder.svg" alt="">
+    <div class="nm" id="sb-name"></div>
+    <div class="tot">Total harga<b id="sb-total">Rp0</b></div>
+    <button class="btn" type="button" id="sb-add">Tambah ke Keranjang</button>
+  </div>
+</div>
+
+<script src="/assets/app.js"></script>
+<script src="/assets/product.js"></script>
+</body>
+</html>

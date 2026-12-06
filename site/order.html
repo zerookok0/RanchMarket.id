@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pesanan diterima | Ranch Market</title>
+<link rel="icon" href="/assets/favicon.png">
+<link rel="preconnect" href="https://www.static-src.com" crossorigin>
+<link rel="dns-prefetch" href="https://www.static-src.com">
+<meta name="theme-color" content="#B11016">
+<link rel="stylesheet" href="/assets/base.css">
+<!-- ① UTM 捕获：同步内联，必须最先执行（契约 §3 ①，每个页面都要有，一字不改） -->
+<script>
+(function(){
+  var K=['utm_source','utm_medium','utm_campaign','utm_term','utm_content',
+         'utm_id','fbclid','ttclid','gclid','adset_id','campaign_id',
+         'sub1','sub2','sub3','sub4','sub5'];
+  function grab(q){var o={},p=(q||'').replace(/^\?/,'').split('&');for(var i=0;i<p.length;i++){
+    var kv=p[i].split('=');if(kv.length<2)continue;try{var k=decodeURIComponent(kv[0]);
+    if(K.indexOf(k)!==-1)o[k]=decodeURIComponent(kv.slice(1).join('='));}catch(e){}}return o;}
+  function load(){try{return JSON.parse(sessionStorage.getItem('bp_utm')||'{}')}catch(e){return {}}}
+  function save(o){try{sessionStorage.setItem('bp_utm',JSON.stringify(o))}catch(e){}
+    try{var d=new Date();d.setTime(d.getTime()+7*864e5);
+    document.cookie='bp_utm='+encodeURIComponent(JSON.stringify(o))+'; expires='+d.toUTCString()+'; path=/; SameSite=Lax';}catch(e){}}
+  var cur=load(),add=false;
+  var m=grab(location.search); for(var a in m){cur[a]=m[a];add=true}
+  try{var n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
+    if(n&&n.name){var mm=grab(n.name.split('?')[1]||'');for(var b in mm){cur[b]=mm[b];add=true}}}catch(e){}
+  try{if(document.referrer){var mm2=grab((document.referrer.split('?')[1])||'');
+    for(var c in mm2){if(!cur[c]){cur[c]=mm2[c];add=true}}}}catch(e){}
+  if(add)save(cur);
+  window.__BP_UTM__=cur;
+})();
+</script>
+<style>
+/* ==========================================================================
+   页面内小补丁（PAGE-SPEC §0.4 允许页面自带的补丁块；base.css 不动）
+     ① 成功页要把单号放大醒目（base.css 无对应类），并允许长单号换行防手机横向溢出；
+     ② 摘要卡底部两个按钮（Lihat semua pesanan / Lanjut belanja）之间留白；
+     ③ 详情表格里「Ambil di toko · 门店名」这类长串允许断行，避免撑破 220px 标签列。
+   ========================================================================== */
+.ord-no { font-size: 20px; font-weight: 800; letter-spacing: .01em; word-break: break-all; }
+.sum-card .btn { margin-top: 14px; }
+.spec-table td { word-break: break-word; }
+</style>
+</head>
+<body>
+<header id="site-header" class="header"></header>
+<main class="wrap">
+  <nav class="crumb"><a href="/">Beranda</a><span class="sep">›</span><span>Detail pesanan</span></nav>
+  <div class="page-head"><h1>Pesanan diterima</h1></div>
+  <!-- 渲染宿主：order.js 同步读 localStorage 快照渲染；
+       取不到快照时由 order.js 给可读兜底（不白屏）。
+       同时是 app.js 里 RM.showFatal() 的兜底宿主之一（id=order-root） -->
+  <div id="order-root"></div>
+</main>
+<footer id="site-footer" class="footer"></footer>
+<script src="/assets/app.js"></script>
+<script src="/assets/order.js"></script>
+</body>
+</html>

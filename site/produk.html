@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Semua produk | Ranch Market</title>
+<link rel="icon" href="/assets/favicon.png">
+<link rel="preconnect" href="https://www.static-src.com" crossorigin>
+<link rel="dns-prefetch" href="https://www.static-src.com">
+<meta name="theme-color" content="#B11016">
+<link rel="stylesheet" href="/assets/base.css">
+<!-- ① UTM 捕获：同步内联，必须最先执行（契约 §3 ①，每个页面都要有，一字不改） -->
+<script>
+(function(){
+  var K=['utm_source','utm_medium','utm_campaign','utm_term','utm_content',
+         'utm_id','fbclid','ttclid','gclid','adset_id','campaign_id',
+         'sub1','sub2','sub3','sub4','sub5'];
+  function grab(q){var o={},p=(q||'').replace(/^\?/,'').split('&');for(var i=0;i<p.length;i++){
+    var kv=p[i].split('=');if(kv.length<2)continue;try{var k=decodeURIComponent(kv[0]);
+    if(K.indexOf(k)!==-1)o[k]=decodeURIComponent(kv.slice(1).join('='));}catch(e){}}return o;}
+  function load(){try{return JSON.parse(sessionStorage.getItem('bp_utm')||'{}')}catch(e){return {}}}
+  function save(o){try{sessionStorage.setItem('bp_utm',JSON.stringify(o))}catch(e){}
+    try{var d=new Date();d.setTime(d.getTime()+7*864e5);
+    document.cookie='bp_utm='+encodeURIComponent(JSON.stringify(o))+'; expires='+d.toUTCString()+'; path=/; SameSite=Lax';}catch(e){}}
+  var cur=load(),add=false;
+  var m=grab(location.search); for(var a in m){cur[a]=m[a];add=true}
+  try{var n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
+    if(n&&n.name){var mm=grab(n.name.split('?')[1]||'');for(var b in mm){cur[b]=mm[b];add=true}}}catch(e){}
+  try{if(document.referrer){var mm2=grab((document.referrer.split('?')[1])||'');
+    for(var c in mm2){if(!cur[c]){cur[c]=mm2[c];add=true}}}}catch(e){}
+  if(add)save(cur);
+  window.__BP_UTM__=cur;
+})();
+</script>
+<!--
+  页面内小补丁（PAGE-SPEC §0.4 允许：base.css 确实缺的少量规则；全部靠提高选择器优先级覆盖，
+  不用 !important，也不改 base.css 本体）：
+  ① .grid-products .pcard .thumb.sk —— 加载骨架。base.css 的 .pcard .thumb{background:#fff}
+     选择器权重更高，会把 .sk 的渐变底盖掉，所以这里只对「骨架态」显式写回渐变。
+  ② .rm-sk-line  骨架卡的文字占位条。
+  ③ .rm-gbadge   店名右侧的 Gold 商家徽标图（高度按 15.3 头部度量取 16px）。
+  ④ .rm-flex1    店铺条 pickup 行中间块：flex:1 + min-width:0，否则长地址会把 › 挤出格子。
+-->
+<style>
+.grid-products .pcard .thumb.sk{background:linear-gradient(90deg,#f2f4f7 25%,#e9edf2 37%,#f2f4f7 63%);background-size:400% 100%;animation:sk 1.3s ease infinite}
+.rm-sk-line{height:14px;margin:8px 8px 0;border-radius:6px}
+.rm-gbadge{height:16px;width:auto}
+.rm-flex1{flex:1;min-width:0}
+</style>
+</head>
+<body>
+<header id="site-header" class="header"></header>
+<main class="wrap">
+  <!-- 页面内容全部由 site/assets/produk.js 渲染（骨架见 PAGE-SPEC §1，不允许自写头尾） -->
+  <div id="produk-root"></div>
+</main>
+<footer id="site-footer" class="footer"></footer>
+<script src="/assets/app.js"></script>
+<script src="/assets/produk.js"></script>
+</body>
+</html>

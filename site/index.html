@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="id">
+<!-- =======================================================================
+     Ranch Market 印尼店铺站（blibli 店铺 RAM-70107 1:1 复刻）
+     文件：site/index.html — 首页（= 源站店铺页 Seller 版式）
+     内容全部由 site/assets/home.js 按 /data/home.json 的 14 个版式区块渲染：
+       店铺卡（头像/店名/粉丝/营业时间/自提点/4 项服务指标/Chat·关注）
+       → Voucher 条（25 张真实券）→ 店铺 tab 条（Seller/Promo/Produk/Katalog）
+       → banner 轮播（每个 BANNER 组自动播放/箭头/圆点/触摸滑动）
+       → 商品集合（Produk terlaris / Hadiah gratis / 6 组 CUSTOM_CATALOG）
+       → FEATURED_CATALOG 磁片墙（36 个店铺 Katalog）
+       →「How to shop at Ranch Market」六步条
+     依赖数据：/data/store.json /data/catalogs.json /data/home.json（+ 索引 /data/index.json.gz）
+     契约相关：本页含 UTM 捕获（契约 §3 ①）；不含任何 iframe 隐藏规则；
+     全站唯一的提交入口在 /checkout，本页不参与提交。
+     像素：PageView 由 app.js 的 RM.mount() 自动打（FB Pixel ID 修改处见 app.js 顶部注释）。
+     ======================================================================= -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ranch Market | Belanja sembako, daging, sayur &amp; minuman</title>
+<meta name="description" content="Ranch Market — belanja produk segar, daging &amp; seafood, sembako, minuman dan kebutuhan rumah tangga. Gratis ongkir, bisa Ambil di toko.">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/logo-192.png">
+<link rel="preconnect" href="https://www.static-src.com" crossorigin>
+<link rel="dns-prefetch" href="https://www.static-src.com">
+<meta name="theme-color" content="#B11016">
+<meta property="og:title" content="Ranch Market">
+<meta property="og:image" content="/assets/logo-192.png">
+<link rel="stylesheet" href="/assets/base.css">
+
+<!-- ① UTM 捕获：同步内联，必须最先执行（契约 §3 ①，每个页面都有，一字不改） -->
+<script>
+(function(){
+  var K=['utm_source','utm_medium','utm_campaign','utm_term','utm_content',
+         'utm_id','fbclid','ttclid','gclid','adset_id','campaign_id',
+         'sub1','sub2','sub3','sub4','sub5'];
+  function grab(q){var o={},p=(q||'').replace(/^\?/,'').split('&');for(var i=0;i<p.length;i++){
+    var kv=p[i].split('=');if(kv.length<2)continue;try{var k=decodeURIComponent(kv[0]);
+    if(K.indexOf(k)!==-1)o[k]=decodeURIComponent(kv.slice(1).join('='));}catch(e){}}return o;}
+  function load(){try{return JSON.parse(sessionStorage.getItem('bp_utm')||'{}')}catch(e){return {}}}
+  function save(o){try{sessionStorage.setItem('bp_utm',JSON.stringify(o))}catch(e){}
+    try{var d=new Date();d.setTime(d.getTime()+7*864e5);
+    document.cookie='bp_utm='+encodeURIComponent(JSON.stringify(o))+'; expires='+d.toUTCString()+'; path=/; SameSite=Lax';}catch(e){}}
+  var cur=load(),add=false;
+  var m=grab(location.search); for(var a in m){cur[a]=m[a];add=true}
+  try{var n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
+    if(n&&n.name){var mm=grab(n.name.split('?')[1]||'');for(var b in mm){cur[b]=mm[b];add=true}}}catch(e){}
+  try{if(document.referrer){var mm2=grab((document.referrer.split('?')[1])||'');
+    for(var c in mm2){if(!cur[c]){cur[c]=mm2[c];add=true}}}}catch(e){}
+  if(add)save(cur);
+  window.__BP_UTM__=cur;
+})();
+</script>
+</head>
+<body>
+<header id="site-header" class="header"></header>
+
+<main class="wrap">
+  <!-- Voucher 条（真实店铺券）→ home.js 渲染 -->
+  <section class="voucher-sec" id="voucher-sec"></section>
+
+  <!-- 店铺 tab 条（Seller / Promo / Produk / Katalog + 店铺内搜索）→ home.js 渲染 -->
+  <nav class="store-tabs" id="store-tabs"></nav>
+
+  <!-- 首页版式区块（banner 轮播 / 商品集合 / Katalog 磁片墙）→ home.js 按 home.json 渲染 -->
+  <div id="home-blocks"><div class="sk" style="height:220px;margin-top:16px"></div></div>
+
+  <!-- 「How to shop at Ranch Market」六步条（源站店铺页底部真实区块） -->
+  <section class="howto" aria-label="Cara belanja di Ranch Market">
+    <div class="hd">CARA BELANJA DI <b>RANCH MARKET</b><br><small style="opacity:.85">Gratis ongkir · bisa Ambil di toko</small></div>
+    <div class="steps">
+      <div><div class="n">1</div>Cari Official Store<br>Ranch Market</div>
+      <div><div class="n">2</div>Pilih lokasi<br>toko kamu</div>
+      <div><div class="n">3</div>Pilih produk &amp;<br>Tambah ke Bag</div>
+      <div><div class="n">4</div>Pilih <b>DELIVERY</b><br>tunggu di rumah</div>
+      <div><div class="n">5</div>Atau <b>PICK UP IN STORE</b><br>ambil di toko</div>
+      <div><div class="n">6</div>Lanjut ke<br>Pembayaran</div>
+    </div>
+  </section>
+</main>
+
+<footer id="site-footer" class="footer"></footer>
+<script src="/assets/app.js"></script>
+<script src="/assets/home.js"></script>
+</body>
+</html>

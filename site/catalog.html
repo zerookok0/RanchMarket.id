@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Katalog Ranch Market | Ranch Market</title>
+<link rel="icon" href="/assets/favicon.png">
+<link rel="preconnect" href="https://www.static-src.com" crossorigin>
+<link rel="dns-prefetch" href="https://www.static-src.com">
+<meta name="theme-color" content="#B11016">
+<link rel="stylesheet" href="/assets/base.css">
+<!-- ① UTM 捕获：同步内联，必须最先执行（契约 §3 ①，每个页面都要有，一字不改） -->
+<script>
+(function(){
+  var K=['utm_source','utm_medium','utm_campaign','utm_term','utm_content',
+         'utm_id','fbclid','ttclid','gclid','adset_id','campaign_id',
+         'sub1','sub2','sub3','sub4','sub5'];
+  function grab(q){var o={},p=(q||'').replace(/^\?/,'').split('&');for(var i=0;i<p.length;i++){
+    var kv=p[i].split('=');if(kv.length<2)continue;try{var k=decodeURIComponent(kv[0]);
+    if(K.indexOf(k)!==-1)o[k]=decodeURIComponent(kv.slice(1).join('='));}catch(e){}}return o;}
+  function load(){try{return JSON.parse(sessionStorage.getItem('bp_utm')||'{}')}catch(e){return {}}}
+  function save(o){try{sessionStorage.setItem('bp_utm',JSON.stringify(o))}catch(e){}
+    try{var d=new Date();d.setTime(d.getTime()+7*864e5);
+    document.cookie='bp_utm='+encodeURIComponent(JSON.stringify(o))+'; expires='+d.toUTCString()+'; path=/; SameSite=Lax';}catch(e){}}
+  var cur=load(),add=false;
+  var m=grab(location.search); for(var a in m){cur[a]=m[a];add=true}
+  try{var n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
+    if(n&&n.name){var mm=grab(n.name.split('?')[1]||'');for(var b in mm){cur[b]=mm[b];add=true}}}catch(e){}
+  try{if(document.referrer){var mm2=grab((document.referrer.split('?')[1])||'');
+    for(var c in mm2){if(!cur[c]){cur[c]=mm2[c];add=true}}}}catch(e){}
+  if(add)save(cur);
+  window.__BP_UTM__=cur;
+})();
+</script>
+<!--
+  页面内小补丁（PAGE-SPEC §0.4 允许：base.css 确实缺的少量规则；靠提高选择器优先级覆盖，
+  不用 !important，也不改 base.css 本体）：
+  ① .grid-products .pcard .thumb.sk  骨架卡缩略图（.pcard .thumb{background:#fff} 权重更高）
+  ② .rm-sk-line / .rm-gbadge / .rm-ell / .rm-flex1   骨架条 / Gold 徽标 / 单行截断 / pickup 中间块
+  ③ .rm-kbox / .rm-row   ——「Katalog 侧栏行（封面图 + 名称 + 计数 + 选中态）」组件：
+     base.css 只有 .cat-mosaic（磁片墙，16:9 图 + 2 列）与 .filter-box .opts（纯复选），
+     侧栏需要的是「一行一张小图 + 计数 + 选中背景」，因此在此补 1 组 .rm-row 规则。
+  ④ .rm-tree —— 类目树（L1/L2）行：缩进 + 计数右对齐；.filter-box .num 负责右对齐与配色。
+  ⑤ .rm-apply —— 手机端「Terapkan」按钮的显示开关（桌面即时生效所以桌面隐藏；
+     base.css 有 .filters #f-apply 的吸附定位，但不管 display）。
+-->
+<style>
+.grid-products .pcard .thumb.sk{background:linear-gradient(90deg,#f2f4f7 25%,#e9edf2 37%,#f2f4f7 63%);background-size:400% 100%;animation:sk 1.3s ease infinite}
+.rm-sk-line{height:14px;margin:8px 8px 0;border-radius:6px}
+.rm-gbadge{height:16px;width:auto}
+.rm-ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rm-flex1{flex:1;min-width:0}
+.rm-kbox{max-height:320px;overflow:auto}
+.rm-tree{max-height:320px;overflow:auto}
+.rm-row{display:flex;align-items:center;gap:8px;padding:6px;border-radius:8px;font-size:12px;color:var(--ink-2)}
+.rm-row:hover{background:var(--bg-soft);color:var(--blue)}
+.rm-row .ph{width:34px;height:34px;border-radius:6px;object-fit:cover;background:var(--bg-soft);flex:none}
+.rm-row.l2{padding-left:24px;font-size:11.5px;color:var(--muted)}
+.rm-row.on{background:var(--blue-soft);color:var(--blue);font-weight:700}
+.rm-apply{display:none}
+@media (max-width:900px){.rm-apply{display:inline-flex}}
+</style>
+</head>
+<body>
+<header id="site-header" class="header"></header>
+<main class="wrap">
+  <!-- 页面内容全部由 site/assets/catalog.js 渲染（骨架见 PAGE-SPEC §1，不允许自写头尾） -->
+  <div id="catalog-root"></div>
+</main>
+<footer id="site-footer" class="footer"></footer>
+<script src="/assets/app.js"></script>
+<script src="/assets/catalog.js"></script>
+</body>
+</html>

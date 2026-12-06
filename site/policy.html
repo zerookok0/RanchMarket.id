@@ -1,0 +1,105 @@
+<!doctype html>
+<!--
+  =======================================================================
+  Ranch Market 印尼店铺站（blibli 店铺 RAM-70107 1:1 复刻）
+  文件：site/policy.html —— 条款页外壳（Bantuan & Ketentuan）
+
+  在哪个页面用到：这是条款页本体；左侧 .policy-nav（13 个 slug 链接，手机端横滑）
+                 + 右侧 .policy .policy-body（由 site/assets/policy.js 直出正文）。
+  依赖哪些数据文件：/data/policy.json（RM.data.policy()，由 scripts/fetch-policy.mjs 生成）
+                    /data/store.json（RM.mount() 装配头部/页脚时自己会取）
+  关键行为：
+    1) 骨架严格照 _recon/PAGE-SPEC.md 第 1 节：head 里 ① UTM 内联脚本一字不改；
+       header#site-header / main.wrap / footer#site-footer 三个挂载点；页面 JS 第一行 RM.mount()。
+    2) 页面不自建头部/页脚，也不自己发 PageView（都由 app.js 的 RM.mount() 负责）。
+    3) 正文只用 data/policy.json 里清洗过的白名单标签（h2/h3/p/ul/li/strong/em/br/a），
+       由 policy.js 直接 innerHTML 直出（CSP 允许 'unsafe-inline'，无妨）。
+    4) ?slug= 决定当前条款（默认 faq）；切换用 history.replaceState，不刷新页面、不改别的 query。
+  与契约相关：PAGE-SPEC §1（骨架/UTM）、§3（policy.json 结构）、§4「条款页」一行、
+              §7.7 移动端不得横向溢出。
+  =======================================================================
+-->
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bantuan &amp; Ketentuan | Ranch Market</title>
+<link rel="icon" href="/assets/favicon.png">
+<link rel="preconnect" href="https://www.static-src.com" crossorigin>
+<link rel="dns-prefetch" href="https://www.static-src.com">
+<meta name="theme-color" content="#B11016">
+<link rel="stylesheet" href="/assets/base.css">
+<!-- ① UTM 捕获：同步内联，必须最先执行（契约 §3 ①，每个页面都要有，一字不改） -->
+<script>
+(function(){
+  var K=['utm_source','utm_medium','utm_campaign','utm_term','utm_content',
+         'utm_id','fbclid','ttclid','gclid','adset_id','campaign_id',
+         'sub1','sub2','sub3','sub4','sub5'];
+  function grab(q){var o={},p=(q||'').replace(/^\?/,'').split('&');for(var i=0;i<p.length;i++){
+    var kv=p[i].split('=');if(kv.length<2)continue;try{var k=decodeURIComponent(kv[0]);
+    if(K.indexOf(k)!==-1)o[k]=decodeURIComponent(kv.slice(1).join('='));}catch(e){}}return o;}
+  function load(){try{return JSON.parse(sessionStorage.getItem('bp_utm')||'{}')}catch(e){return {}}}
+  function save(o){try{sessionStorage.setItem('bp_utm',JSON.stringify(o))}catch(e){}
+    try{var d=new Date();d.setTime(d.getTime()+7*864e5);
+    document.cookie='bp_utm='+encodeURIComponent(JSON.stringify(o))+'; expires='+d.toUTCString()+'; path=/; SameSite=Lax';}catch(e){}}
+  var cur=load(),add=false;
+  var m=grab(location.search); for(var a in m){cur[a]=m[a];add=true}
+  try{var n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
+    if(n&&n.name){var mm=grab(n.name.split('?')[1]||'');for(var b in mm){cur[b]=mm[b];add=true}}}catch(e){}
+  try{if(document.referrer){var mm2=grab((document.referrer.split('?')[1])||'');
+    for(var c in mm2){if(!cur[c]){cur[c]=mm2[c];add=true}}}}catch(e){}
+  if(add)save(cur);
+  window.__BP_UTM__=cur;
+})();
+</script>
+<!--
+  页面级小补丁（只补确实缺的两条，其余样式一律用 base.css 已有类名）：
+  · 手机端左侧导航横滑更顺 + 隐藏滚动条（base.css 已有 .policy-nav{display:flex;overflow:auto}）
+  · 条款正文里的长链接强制断行 → 保证手机端 scrollWidth <= innerWidth（不横向溢出）
+-->
+<style>
+  @media (max-width: 900px) {
+    .policy-nav { -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .policy-nav::-webkit-scrollbar { display: none; }
+  }
+  .policy-body a { word-break: break-word; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<!-- 头部/页脚/移动底栏/巨菜单/搜索联想/加购委托/PageView 全部由 RM.mount() 装配 -->
+<header id="site-header" class="header"></header>
+
+<main class="wrap">
+  <!-- 面包屑（base.css .crumb） -->
+  <nav class="crumb" aria-label="Breadcrumb">
+    <a href="/">Beranda</a><span class="sep">›</span><span>Bantuan &amp; Ketentuan</span>
+  </nav>
+
+  <!-- 顶部标题 + 一行说明（印尼语），复用 base.css 的 .listing-head / .cnt -->
+  <div class="listing-head">
+    <h1>Bantuan &amp; Ketentuan</h1>
+    <span class="cnt" style="flex:1 1 100%">Semua syarat, kebijakan, dan panduan resmi Ranch Market di satu tempat.</span>
+  </div>
+
+  <!-- 左导航 + 右正文（base.css 15 段 .policy 两栏；≤900px 自动变成上下 + 导航横滑） -->
+  <div class="policy">
+    <nav class="policy-nav" id="policy-nav" aria-label="Daftar halaman bantuan">
+      <!-- 13 个 slug 链接由 policy.js 渲染（顺序与 data/policy.json 的键序一致） -->
+    </nav>
+    <article class="policy-body" id="policy-body">
+      <!-- 正文由 policy.js 用 RM.data.policy() 的 html 直出；这里是加载态 -->
+      <div class="empty">Memuat halaman bantuan…</div>
+    </article>
+  </div>
+
+  <!-- 底部客服提示（复用 base.css 的 .alert info，不加新类） -->
+  <div class="alert info" style="margin:20px 0 44px">
+    Masih butuh bantuan? <a href="/policy?slug=kontak">Hubungi Customer Care</a>
+  </div>
+</main>
+
+<footer id="site-footer" class="footer"></footer>
+<script src="/assets/app.js"></script>
+<script src="/assets/policy.js"></script>
+</body>
+</html>

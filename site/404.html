@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="id">
+<!-- =======================================================================
+     Ranch Market 印尼店铺站
+     文件：site/404.html — 兜底页 + 伪静态路由的客户端兜底路由器
+     用途：
+       ① 访问了不存在的路径时给一个可读的印尼语 404（带搜索框与热门入口）；
+       ② 万一 Cloudflare Pages Functions 不可用（例如纯静态托管），
+          把 /p/*、/order/*、/c/*、/catalog/*、/merchant/* 这类伪静态路由
+          在前端改写成对应页面（带防重入标记，避免死循环）。
+     契约：含 UTM 捕获（§3 ①）；无 <base>；不参与提交。
+     ======================================================================= -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Halaman tidak ditemukan | Ranch Market</title>
+<link rel="icon" href="/assets/favicon.png">
+<meta name="theme-color" content="#B11016">
+<link rel="stylesheet" href="/assets/base.css">
+<!-- ① UTM 捕获（契约 §3 ①，与其他页面一致） -->
+<script>
+(function(){
+  var K=['utm_source','utm_medium','utm_campaign','utm_term','utm_content',
+         'utm_id','fbclid','ttclid','gclid','adset_id','campaign_id',
+         'sub1','sub2','sub3','sub4','sub5'];
+  function grab(q){var o={},p=(q||'').replace(/^\?/,'').split('&');for(var i=0;i<p.length;i++){
+    var kv=p[i].split('=');if(kv.length<2)continue;try{var k=decodeURIComponent(kv[0]);
+    if(K.indexOf(k)!==-1)o[k]=decodeURIComponent(kv.slice(1).join('='));}catch(e){}}return o;}
+  function load(){try{return JSON.parse(sessionStorage.getItem('bp_utm')||'{}')}catch(e){return {}}}
+  function save(o){try{sessionStorage.setItem('bp_utm',JSON.stringify(o))}catch(e){}
+    try{var d=new Date();d.setTime(d.getTime()+7*864e5);
+    document.cookie='bp_utm='+encodeURIComponent(JSON.stringify(o))+'; expires='+d.toUTCString()+'; path=/; SameSite=Lax';}catch(e){}}
+  var cur=load(),add=false;
+  var m=grab(location.search); for(var a in m){cur[a]=m[a];add=true}
+  try{if(document.referrer){var mm2=grab((document.referrer.split('?')[1])||'');
+    for(var c in mm2){if(!cur[c]){cur[c]=mm2[c];add=true}}}}catch(e){}
+  if(add)save(cur);
+  window.__BP_UTM__=cur;
+})();
+</script>
+</head>
+<body>
+<header id="site-header" class="header"></header>
+<main class="wrap">
+  <div class="empty" style="padding:60px 20px">
+    <div class="ico">🧭</div>
+    <h1 style="font-size:22px;margin:8px 0 6px">Halaman tidak ditemukan</h1>
+    <p style="color:var(--muted);margin-bottom:16px">Path <code id="nf-path"></code> tidak ada di situs ini.</p>
+    <div style="max-width:420px;margin:0 auto 18px">
+      <input id="nf-q" type="search" placeholder="Cari produk di Ranch Market" aria-label="Cari produk"
+             style="width:100%;height:42px;border:1px solid var(--input-line);border-radius:8px;padding:0 12px;font-size:14px;outline:0">
+    </div>
+    <div class="chip-row" style="justify-content:center">
+      <a class="chip" href="/">Beranda</a>
+      <a class="chip" href="/produk">Semua produk</a>
+      <a class="chip" href="/katalog">Katalog</a>
+      <a class="chip" href="/store">Info toko</a>
+      <a class="chip" href="/voucher">Voucher</a>
+    </div>
+  </div>
+</main>
+<footer id="site-footer" class="footer"></footer>
+<script src="/assets/app.js"></script>
+<script>
+/* 404 页自身逻辑：显示路径 + 搜索框回车跳 /search */
+RM.mount();
+RM.$('#nf-path').textContent = location.pathname;
+var nq = RM.$('#nf-q');
+nq.addEventListener('keydown', function (e) {
+  if (e.key === 'Enter' && nq.value.trim()) location.href = '/search?q=' + encodeURIComponent(nq.value.trim());
+});
+/* ② 客户端兜底路由器：只有当「伪静态路由直接访问却落到 404」时才改写一次（防重入） */
+(function () {
+  if (sessionStorage.getItem('rm_routed') === '1') return;
+  var p = location.pathname;
+  var map = [
+    [/^\/p\//, '/product/'], [/^\/order\//, '/order/'], [/^\/c(\/|\?|$)/, '/cat/'],
+    [/^\/catalog(\/|\?|$)/, '/catalog/'], [/^\/merchant\//, '/'],
+  ];
+  for (var i = 0; i < map.length; i++) {
+    if (map[i][0].test(p)) {
+      sessionStorage.setItem('rm_routed', '1');
+      location.replace(map[i][1] + location.search);
+      return;
+    }
+  }
+})();
+</script>
+</body>
+</html>

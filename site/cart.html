@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Keranjang | Ranch Market</title>
+<link rel="icon" href="/assets/favicon.png">
+<link rel="preconnect" href="https://www.static-src.com" crossorigin>
+<link rel="dns-prefetch" href="https://www.static-src.com">
+<meta name="theme-color" content="#B11016">
+<link rel="stylesheet" href="/assets/base.css">
+<!-- ① UTM 捕获：同步内联，必须最先执行（契约 §3 ①，每个页面都要有，一字不改） -->
+<script>
+(function(){
+  var K=['utm_source','utm_medium','utm_campaign','utm_term','utm_content',
+         'utm_id','fbclid','ttclid','gclid','adset_id','campaign_id',
+         'sub1','sub2','sub3','sub4','sub5'];
+  function grab(q){var o={},p=(q||'').replace(/^\?/,'').split('&');for(var i=0;i<p.length;i++){
+    var kv=p[i].split('=');if(kv.length<2)continue;try{var k=decodeURIComponent(kv[0]);
+    if(K.indexOf(k)!==-1)o[k]=decodeURIComponent(kv.slice(1).join('='));}catch(e){}}return o;}
+  function load(){try{return JSON.parse(sessionStorage.getItem('bp_utm')||'{}')}catch(e){return {}}}
+  function save(o){try{sessionStorage.setItem('bp_utm',JSON.stringify(o))}catch(e){}
+    try{var d=new Date();d.setTime(d.getTime()+7*864e5);
+    document.cookie='bp_utm='+encodeURIComponent(JSON.stringify(o))+'; expires='+d.toUTCString()+'; path=/; SameSite=Lax';}catch(e){}}
+  var cur=load(),add=false;
+  var m=grab(location.search); for(var a in m){cur[a]=m[a];add=true}
+  try{var n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
+    if(n&&n.name){var mm=grab(n.name.split('?')[1]||'');for(var b in mm){cur[b]=mm[b];add=true}}}catch(e){}
+  try{if(document.referrer){var mm2=grab((document.referrer.split('?')[1])||'');
+    for(var c in mm2){if(!cur[c]){cur[c]=mm2[c];add=true}}}}catch(e){}
+  if(add)save(cur);
+  window.__BP_UTM__=cur;
+})();
+</script>
+<style>
+/* ==========================================================================
+   页面内小补丁（PAGE-SPEC §0.4 允许页面自带的补丁块；base.css 不动）
+   这里只补 base.css 缺少的 3 处度量，其余全部沿用 base.css 已有类名：
+     ① .sum-card 摘要卡里的「Buat pesanan」按钮需要与合计行留白；
+     ② 「Hemat」的绿色数字复用 .badge.free，但它的 10px 字号太小，抬到 12px；
+     ③ 空态（.empty）里回列表页的 .btn 需要与文案留白；
+     ④ 行内划线原价改成独立一行（列宽只有 120px，同一行会挤到数量步进上）。
+   ========================================================================== */
+.sum-card .btn { margin-top: 14px; }
+.sum-card .badge.free { font-size: 12px; }
+.empty .btn { margin-top: 16px; }
+.cart-row .pr s { display: block; font-size: 12px; font-weight: 500; color: var(--muted-2); }
+</style>
+</head>
+<body>
+<header id="site-header" class="header"></header>
+<main class="wrap">
+  <!-- 面包屑 + 页头（类名均来自 base.css） -->
+  <nav class="crumb"><a href="/">Beranda</a><span class="sep">›</span><span>Keranjang</span></nav>
+  <div class="page-head"><h1>Keranjang</h1></div>
+  <!-- 购物车渲染宿主：cart.js 同步渲染（localStorage 里直接读，无异步等待，不会白屏）
+       同时是 app.js 里 RM.showFatal() 的兜底宿主之一（id=cart-root） -->
+  <div id="cart-root"></div>
+</main>
+<footer id="site-footer" class="footer"></footer>
+<script src="/assets/app.js"></script>
+<script src="/assets/cart.js"></script>
+</body>
+</html>

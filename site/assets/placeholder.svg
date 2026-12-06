@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" role="img" aria-label="Gambar tidak tersedia">
+  <rect width="200" height="200" fill="#f5f7fa"/>
+  <g fill="none" stroke="#c8d2de" stroke-width="6" stroke-linecap="round">
+    <rect x="46" y="58" width="108" height="84" rx="10"/>
+    <circle cx="80" cy="88" r="10"/>
+    <path d="M56 132l32-28 22 18 16-14 18 16"/>
+  </g>
+</svg>

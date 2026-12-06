@@ -1,0 +1,28 @@
+{
+  "_header": "=======================================================================",
+  "_header2": "Ranch Market 印尼店铺站（blibli 店铺 RAM-70107 1:1 复刻）",
+  "_header3": "文件：package.json —— 项目依赖与命令入口（无任何运行时依赖，纯 node 脚本）",
+  "_header4": "命令：npm run build = node scripts/build.mjs  →  dist/（Cloudflare Pages 输出目录）",
+  "_header5": "部署：Build command `npm run build` / Output `dist` / NODE_VERSION=22",
+  "_header6": "像素埋点：site/assets/app.js 顶部 config.fbPixelId（见 README 第 5 节，含行号）",
+  "_header7": "注意：JSON 不支持注释，本文件的注释统一放在 _header* 字段里。",
+  "_header8": "=======================================================================",
+  "name": "ranch-market-clone",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Ranch Market (blibli official store RAM-70107) 1:1 storefront clone - static site + Cloudflare Pages Functions + /bp checkout connector",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/serve.mjs",
+    "serve": "node scripts/serve.mjs",
+    "verify": "node scripts/verify.mjs",
+    "e2e": "node scripts/e2e.mjs",
+    "parse": "node scripts/parse.mjs",
+    "fetch": "node scripts/fetch-store.mjs && node scripts/fetch-listing.mjs",
+    "fetch:detail": "node scripts/fetch-detail.mjs",
+    "fetch:policy": "node scripts/fetch-policy.mjs",
+    "validate:images": "node scripts/validate-images.mjs",
+    "clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\""
+  }
+}

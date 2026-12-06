@@ -1,0 +1,21 @@
+# =======================================================================
+# Ranch Market 印尼店铺站（blibli 店铺 RAM-70107 1:1 复刻）
+# 文件：wrangler.toml —— Cloudflare Pages 项目配置
+#
+# 部署（两种方式任选）：
+#   ① 面板接 GitHub 仓库：
+#        Framework preset        : None
+#        Build command           : npm run build
+#        Build output directory  : dist
+#        Node version（环境变量）: NODE_VERSION=22
+#        Functions directory     : functions/（默认，Pages 自动识别）
+#   ② 命令行：npx wrangler pages deploy dist --project-name <你的项目名>
+#
+# 说明：构建产物全部为静态文件；/api/* 与伪静态路由由 functions/ 处理。
+# 项目名由你自己定，改下面 name 或命令行 --project-name 即可。
+# 抓取原件 raw/ _recon/ _browser/ 与构建产物 dist/ 不入库。
+# =======================================================================
+
+name = "ranch-market-clone"
+pages_build_output_dir = "dist"
+compatibility_date = "2025-01-01"

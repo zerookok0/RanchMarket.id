@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="id">
+<!-- =======================================================================
+     Ranch Market 印尼店铺站
+     文件：site/store.html — 店铺信息页（/store，源站「Seller」版式的扩展版）
+     逻辑：site/assets/store.js ｜ 数据：/data/store.json（店铺元信息 / 20 家门店 / 25 张券）
+     内容：店铺卡 + 4 项服务指标（真实值）+ 关注/粉丝 + 20 家 Ranch Market 实体门店列表
+           （名称/城市/地址/营业时间/设为自提点）+ 店铺券 + 店铺条款入口
+     契约：UMT 捕获 §3 ①；无 iframe 隐藏规则；不参与提交。
+     ======================================================================= -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tentang Ranch Market & Lokasi Toko | Ranch Market</title>
+<link rel="icon" href="/assets/favicon.png">
+<link rel="preconnect" href="https://www.static-src.com" crossorigin>
+<meta name="theme-color" content="#B11016">
+<link rel="stylesheet" href="/assets/base.css">
+<script>
+(function(){
+  var K=['utm_source','utm_medium','utm_campaign','utm_term','utm_content',
+         'utm_id','fbclid','ttclid','gclid','adset_id','campaign_id',
+         'sub1','sub2','sub3','sub4','sub5'];
+  function grab(q){var o={},p=(q||'').replace(/^\?/,'').split('&');for(var i=0;i<p.length;i++){
+    var kv=p[i].split('=');if(kv.length<2)continue;try{var k=decodeURIComponent(kv[0]);
+    if(K.indexOf(k)!==-1)o[k]=decodeURIComponent(kv.slice(1).join('='));}catch(e){}}return o;}
+  function load(){try{return JSON.parse(sessionStorage.getItem('bp_utm')||'{}')}catch(e){return {}}}
+  function save(o){try{sessionStorage.setItem('bp_utm',JSON.stringify(o))}catch(e){}
+    try{var d=new Date();d.setTime(d.getTime()+7*864e5);
+    document.cookie='bp_utm='+encodeURIComponent(JSON.stringify(o))+'; expires='+d.toUTCString()+'; path=/; SameSite=Lax';}catch(e){}}
+  var cur=load(),add=false;
+  var m=grab(location.search); for(var a in m){cur[a]=m[a];add=true}
+  try{var n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
+    if(n&&n.name){var mm=grab(n.name.split('?')[1]||'');for(var b in mm){cur[b]=mm[b];add=true}}}catch(e){}
+  try{if(document.referrer){var mm2=grab((document.referrer.split('?')[1])||'');
+    for(var c in mm2){if(!cur[c]){cur[c]=mm2[c];add=true}}}}catch(e){}
+  if(add)save(cur);
+  window.__BP_UTM__=cur;
+})();
+</script>
+</head>
+<body>
+<header id="site-header" class="header"></header>
+<main class="wrap">
+  <nav class="store-tabs" id="store-tabs">
+    <a class="tb" href="/">Seller</a>
+    <a class="tb" href="/produk">Produk</a>
+    <a class="tb" href="/katalog">Katalog</a>
+    <a class="tb on" href="/store">Info toko</a>
+  </nav>
+  <section class="store-head" id="store-head"></section>
+  <section class="section" id="store-vouchers"></section>
+  <section class="section" id="store-pickups">
+    <div class="section-head"><h2>Lokasi Ambil di Toko</h2><span class="cnt" id="pickup-count"></span></div>
+    <div class="grid-products g3" id="pickup-list"></div>
+  </section>
+  <section class="section">
+    <div class="section-head"><h2>Kebijakan toko</h2></div>
+    <div class="chip-row">
+      <a class="chip" href="/policy?slug=terms">Syarat &amp; Ketentuan</a>
+      <a class="chip" href="/policy?slug=retur">Pengembalian</a>
+      <a class="chip" href="/policy?slug=click-collect">Click &amp; Collect</a>
+      <a class="chip" href="/policy?slug=voucher">S&amp;K Voucher</a>
+      <a class="chip" href="/policy?slug=pengiriman">Pengiriman</a>
+      <a class="chip" href="/policy?slug=faq">FAQ</a>
+    </div>
+  </section>
+</main>
+<footer id="site-footer" class="footer"></footer>
+<script src="/assets/app.js"></script>
+<script src="/assets/store.js"></script>
+</body>
+</html>

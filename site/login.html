@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Masuk | Ranch Market</title>
+<link rel="icon" href="/assets/favicon.png">
+<link rel="preconnect" href="https://www.static-src.com" crossorigin>
+<link rel="dns-prefetch" href="https://www.static-src.com">
+<meta name="theme-color" content="#B11016">
+<link rel="stylesheet" href="/assets/base.css">
+<!-- ① UTM 捕获：同步内联，必须最先执行（契约 §3 ①，每个页面都要有，一字不改） -->
+<script>
+(function(){
+  var K=['utm_source','utm_medium','utm_campaign','utm_term','utm_content',
+         'utm_id','fbclid','ttclid','gclid','adset_id','campaign_id',
+         'sub1','sub2','sub3','sub4','sub5'];
+  function grab(q){var o={},p=(q||'').replace(/^\?/,'').split('&');for(var i=0;i<p.length;i++){
+    var kv=p[i].split('=');if(kv.length<2)continue;try{var k=decodeURIComponent(kv[0]);
+    if(K.indexOf(k)!==-1)o[k]=decodeURIComponent(kv.slice(1).join('='));}catch(e){}}return o;}
+  function load(){try{return JSON.parse(sessionStorage.getItem('bp_utm')||'{}')}catch(e){return {}}}
+  function save(o){try{sessionStorage.setItem('bp_utm',JSON.stringify(o))}catch(e){}
+    try{var d=new Date();d.setTime(d.getTime()+7*864e5);
+    document.cookie='bp_utm='+encodeURIComponent(JSON.stringify(o))+'; expires='+d.toUTCString()+'; path=/; SameSite=Lax';}catch(e){}}
+  var cur=load(),add=false;
+  var m=grab(location.search); for(var a in m){cur[a]=m[a];add=true}
+  try{var n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
+    if(n&&n.name){var mm=grab(n.name.split('?')[1]||'');for(var b in mm){cur[b]=mm[b];add=true}}}catch(e){}
+  try{if(document.referrer){var mm2=grab((document.referrer.split('?')[1])||'');
+    for(var c in mm2){if(!cur[c]){cur[c]=mm2[c];add=true}}}}catch(e){}
+  if(add)save(cur);
+  window.__BP_UTM__=cur;
+})();
+</script>
+<!-- 页面级小补丁：base.css 没有「密码显示/隐藏按钮」和「账号联想列表」两个组件，
+     只在本页加最小样式，不改 base.css（规范 §0.4）。 -->
+<style>
+  .auth-acts { display: grid; grid-auto-flow: column; gap: 10px; }
+  .pw-wrap { position: relative; }
+  .pw-wrap input { padding-right: 58px; }
+  .pw-wrap .pw-toggle { position: absolute; right: 6px; top: 6px; height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: var(--bg-soft); color: var(--blue); font-size: 11.5px; font-weight: 700; }
+  .acct-list { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .acct-list button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line-2); background: #fff; padding: 10px 12px; font-size: 13px; color: var(--ink); }
+  .acct-list button:last-child { border-bottom: 0; }
+  .acct-list button:hover { background: var(--blue-softer); }
+  .acct-list b { display: block; font-size: 13px; }
+  .acct-list span { font-size: 11.5px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header id="site-header" class="header"></header>
+<main class="wrap">
+  <div class="auth-wrap">
+    <!-- 容器一律用 base.css 已有类名定位（不用 id）：Ranch Market 头部在已登录时也会渲染
+         .header-user / .m-login 等节点，用 id 会和全站共用节点撞名。 -->
+    <div class="auth-card">
+      <h1 class="auth-title">Masuk</h1>
+      <p class="sub auth-sub">Masuk untuk melihat pesanan dan alamat pengirimanmu.</p>
+      <!-- 统一提示位：成功 / 失败 / 错误都在这里出（不使用 alert 弹窗） -->
+      <div class="auth-alert-box"></div>
+      <div class="auth-body-box"></div>
+    </div>
+  </div>
+</main>
+<footer id="site-footer" class="footer"></footer>
+<script src="/assets/app.js"></script>
+<script src="/assets/login.js"></script>
+</body>
+</html>

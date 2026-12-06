@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="id">
+<!-- =======================================================================
+     Ranch Market 印尼店铺站
+     文件：site/search.html — 搜索结果页（/search?q=）
+     逻辑：site/assets/search.js ｜ 数据：/data/index.json.gz（全量 17,220 件本地检索）
+     必须做到：真能搜出商品（多词包含匹配 + 品牌/价格/评分筛选 + 5 种排序 + 分页）。
+     契约：本页 UTM 捕获 §3 ①；无 iframe 隐藏规则；不参与提交。
+     ======================================================================= -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cari produk | Ranch Market</title>
+<link rel="icon" href="/assets/favicon.png">
+<link rel="preconnect" href="https://www.static-src.com" crossorigin>
+<meta name="theme-color" content="#B11016">
+<link rel="stylesheet" href="/assets/base.css">
+<!-- ① UTM 捕获（契约 §3 ①） -->
+<script>
+(function(){
+  var K=['utm_source','utm_medium','utm_campaign','utm_term','utm_content',
+         'utm_id','fbclid','ttclid','gclid','adset_id','campaign_id',
+         'sub1','sub2','sub3','sub4','sub5'];
+  function grab(q){var o={},p=(q||'').replace(/^\?/,'').split('&');for(var i=0;i<p.length;i++){
+    var kv=p[i].split('=');if(kv.length<2)continue;try{var k=decodeURIComponent(kv[0]);
+    if(K.indexOf(k)!==-1)o[k]=decodeURIComponent(kv.slice(1).join('='));}catch(e){}}return o;}
+  function load(){try{return JSON.parse(sessionStorage.getItem('bp_utm')||'{}')}catch(e){return {}}}
+  function save(o){try{sessionStorage.setItem('bp_utm',JSON.stringify(o))}catch(e){}
+    try{var d=new Date();d.setTime(d.getTime()+7*864e5);
+    document.cookie='bp_utm='+encodeURIComponent(JSON.stringify(o))+'; expires='+d.toUTCString()+'; path=/; SameSite=Lax';}catch(e){}}
+  var cur=load(),add=false;
+  var m=grab(location.search); for(var a in m){cur[a]=m[a];add=true}
+  try{var n=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
+    if(n&&n.name){var mm=grab(n.name.split('?')[1]||'');for(var b in mm){cur[b]=mm[b];add=true}}}catch(e){}
+  try{if(document.referrer){var mm2=grab((document.referrer.split('?')[1])||'');
+    for(var c in mm2){if(!cur[c]){cur[c]=mm2[c];add=true}}}}catch(e){}
+  if(add)save(cur);
+  window.__BP_UTM__=cur;
+})();
+</script>
+</head>
+<body>
+<header id="site-header" class="header"></header>
+<main class="wrap">
+  <div class="page-head"><h1 id="search-title">Hasil pencarian</h1><div class="cnt" id="search-count"></div></div>
+  <div class="cat-search" id="search-box"></div>
+  <div class="listing" style="grid-template-columns:1fr">
+    <div>
+      <div class="listing-head">
+        <div id="search-filters-inline"></div>
+        <div class="sorts" id="search-sorts"></div>
+      </div>
+      <div class="grid-products" id="search-grid"></div>
+      <div class="pager" id="search-pager"></div>
+    </div>
+  </div>
+</main>
+<footer id="site-footer" class="footer"></footer>
+<script src="/assets/app.js"></script>
+<script src="/assets/search.js"></script>
+</body>
+</html>
