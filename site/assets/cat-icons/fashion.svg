@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Fashion &amp; Accessories">
+  <!-- Ranch Market 自绘类目图标：Fashion & Accessories（T 恤 + 衣架）
+       源站没有官方图 → 用品牌红线条图标代替 -->
+  <g fill="none" stroke="#b2161b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 12l-12 7 5 9 5-3v27h30V25l5 3 5-9-12-7-5 4h-11z"/>
+    <path d="M26 12c0 3 2.6 5 6 5s6-2 6-5"/>
+  </g>
+</svg>

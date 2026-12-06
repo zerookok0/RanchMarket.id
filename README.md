@@ -74,8 +74,9 @@
 | `/store` 页改成品牌页 | 原店铺卡换成 **品牌介绍块**（官方横版 logo + `Ranch Market` + `it's a balanced life` + 品牌介绍原文 + 4 条事实：20 gerai / Fresh·Organic·Specialty·Dairy & Frozen / Gratis ongkir·Click & Collect / 营业时间），页面标题 `Tentang Ranch Market & Lokasi Toko` | 品牌官网描述原文 |
 | 头部右侧文案 | `Rating toko 4.8 · 55,8 rb ulasan` → **`20 gerai Ranch Market · Gratis ongkir`**（官网不该顶着一个店铺评分） | —— |
 | 券卡合作方 logo | 带 blibli 字样的合作方图不展示（换成中性的券图标，`parse.mjs` 里过滤） | —— |
-| 首页「Kategori」区块 | **23 个一级类目**瓷片（官方 200×200 类目图 + 真实件数，点进 `/c?c=L1-x`）；无官方图的 7 个类目用首字母圆牌兜底（**不编造图片**） | 源站 facet 自带的官方类目图 |
-| Kategori 巨菜单 | 左栏 23 个 L1（带图 + 件数），右栏该 L1 下的 L2 瓷片（119 个，同样带图） | 同上 |
+| 首页「Kategori」区块 | **23 个一级类目**瓷片（官方 200×200 类目图 + 真实件数，点进 `/c?c=L1-x`）。类目图三级兜底（源站 23 个一级类目里 **8 个 facet 没带图**）：① facet 官方图 15 个 ② 官方 CDN 上实测存在但没写进 facet 的 3 个（`10_2025/L1_Fashion_Muslim.png`、`L1_Tablet.png`、`L1_Travel.png`）③ 其余 5 个（Home & Living / Mainan / Otomotif / Fashion / Peralatan Elektronik）**官方图在 CDN 上确实不存在**（288 + 1134 个命名与目录组合实测 404）→ 用**自绘品牌红线条 SVG 图标**（`site/assets/cat-icons/*.svg`），并在 `categories.json` 的 `imageSource` 字段标明来源（`facet` / `cdn` / `icon` / `product`），**不冒充官方图** | 源站 facet + 官方 CDN + 自绘图标 |
+| Kategori 巨菜单 | 左栏 23 个 L1（带图 + 件数），右栏该 L1 下的 L2 瓷片（119 个：91 个官方图 + 28 个用该类真实商品图） | 同上 |
+| 类目图完整性 | **L1 23/23、L2 119/119 全部有图，零字母占位** | —— |
 
 ### 图片清晰度（你反馈的「图片有点糊」）
 

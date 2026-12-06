@@ -383,6 +383,23 @@ head 三段顺序、6 个固定 id、`#bp-submit` 无 `disabled`、`checkout.js`
 | 头部右侧 | `Rating toko 4.8 · 55,8 rb ulasan` → `20 gerai Ranch Market · Gratis ongkir` |
 | 保留不动的 | 商品页的 `Ambil di toko`（20 家门店）、结账页自提、移动端头部的「Ambil di toko <门店>」提示 —— 这些是**功能**，不是店中店版式 |
 
+## 23. 第四轮：类目瓷片「缺图」修完（你现在看到的字母占位已清零）
+
+问题：源站改进版分类法里 **23 个一级类目有 8 个 facet 不带图**（Home & Living / Mainan / Otomotif / Fashion / Peralatan Elektronik / Fashion Muslim / Handphone & Tablet / Ticket…），首页瓷片就退化成了首字母圆牌。
+
+处理（逐类目排查，不是硬编一堆占位图）：
+
+| 来源 | 数量 | 说明 |
+|---|---|---|
+| ① facet 官方类目图 | **15** | 源站自带（`siva/asset/10_2025/L1_*.png`，200×200） |
+| ② 官方 CDN 实测补到 | **3** | `L1_Fashion_Muslim.png` / `L1_Tablet.png`（→ Handphone & Tablet）/ `L1_Travel.png`（→ Ticket, Vouchers & Travel）；这三张确实存在，只是没写进 facet |
+| ③ 自绘品牌红线条 SVG | **5** | Home & Living / Mainan / Otomotif / Fashion & Accessories / Peralatan Elektronik —— 官方 CDN 上**确实没有**（288 + 1134 个命名与目录组合实测 404），而拿「该类最热商品的主图」会挑到内衣、卫生巾这类完全不像类目代表的图（实测踩过），所以自绘品牌红矢量图标（任意 DPI 清晰） |
+| ④ L2 兜底 | **28/119** | 官方图没有的 L2 用该类真实商品主图（medium 380，放进 56–84px 圆里清晰） |
+
+结果：**L1 23/23、L2 119/119 全部有图，零字母占位**；来源在 `data/categories.json` 的 `imageSource` 字段里逐个标明（`facet` / `cdn` / `icon` / `product`），不冒充官方图。
+
+> 期间还修了一个真 bug：自绘 SVG 的 `aria-label` 里写了裸 `&`（`Home & Living` 等）→ XML 解析失败 → 浏览器显示破图占位；已改成 `&amp;`，5 个图标全部正常渲染。
+
 
 ---
 

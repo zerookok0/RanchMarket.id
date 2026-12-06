@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Home &amp; Living">
+  <!-- Ranch Market 自绘类目图标：Home & Living（沙发 + 靠枕）
+       说明：源站 facet 与官方 CDN 都没有这个一级类目的官方图，所以用品牌红线条图标代替（不冒充官方图） -->
+  <g fill="none" stroke="#b2161b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 34v-6a4 4 0 0 1 4-4h36a4 4 0 0 1 4 4v6"/>
+    <path d="M10 34h44v12a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2z"/>
+    <path d="M14 48v4M50 48v4"/>
+    <path d="M22 24v-4a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v4"/>
+    <path d="M18 34h28"/>
+  </g>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Otomotif">
+  <!-- Ranch Market 自绘类目图标：Otomotif（汽车 + 齿轮）
+       源站没有官方图 → 用品牌红线条图标代替 -->
+  <g fill="none" stroke="#b2161b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 40v-8l6-12h36l6 12v8z"/>
+    <path d="M14 40v4h8v-4M42 40v4h8v-4"/>
+    <path d="M14 32h36"/>
+    <circle cx="20" cy="44" r="4"/>
+    <circle cx="44" cy="44" r="4"/>
+    <path d="M22 20l4 8M42 20l-4 8"/>
+  </g>
+</svg>

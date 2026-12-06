@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Peralatan Elektronik">
+  <!-- Ranch Market 自绘类目图标：Peralatan Elektronik（显示器 + 插头）
+       源站没有官方图 → 用品牌红线条图标代替 -->
+  <g fill="none" stroke="#b2161b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="8" y="14" width="48" height="30" rx="3"/>
+    <path d="M26 50h12M32 44v6"/>
+    <path d="M26 22l-6 5v6l6 5M38 22l6 5v6l-6 5"/>
+    <path d="M32 24v14"/>
+  </g>
+</svg>

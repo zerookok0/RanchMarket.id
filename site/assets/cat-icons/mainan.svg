@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Mainan, Buku &amp; Stationery">
+  <!-- Ranch Market 自绘类目图标：Mainan, Buku & Stationery（积木 + 铅笔）
+       源站没有官方图 → 用品牌红线条图标代替 -->
+  <g fill="none" stroke="#b2161b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="10" y="30" width="18" height="18" rx="2"/>
+    <rect x="28" y="30" width="18" height="18" rx="2"/>
+    <rect x="19" y="12" width="18" height="18" rx="2"/>
+    <path d="M46 14l6 6-14 14-6-6z"/>
+    <path d="M32 34l6 6"/>
+  </g>
+</svg>

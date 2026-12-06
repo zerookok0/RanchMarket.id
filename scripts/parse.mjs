@@ -252,8 +252,14 @@ put('catalogs.json', catalogsJson, false);
 msgs.push(`[parse] Katalog：${catalogsJson.length} 个（本站件数合计 ${Object.values(catCount).reduce((a, b) => a + b, 0)} 次归属）`);
 
 /* -------------------------------------------------------------------------
- * 6. categories.json（改进版类目树 + 真实件数）
+ * 6. categories.json（改进版类目树 + 真实件数 + 类目图）
+ *    类目图三级兜底（源站 facet 里 **23 个一级类目有 8 个没图**，会把瓷片显示成字母占位）：
+ *      ① facet 自带的官方类目图（15 个）—— 首选
+ *      ② 实测在官方 CDN 上存在、但**没写进 facet** 的 3 个（10_2025/L1_*.png，已逐张 200 验证）
+ *      ③ 该类目「销量最高的真实商品」的主图（medium 380×380，放进 84px 圆里清晰不糊）
+ *         —— 真实数据，不画不编；categories.json 里用 imageSource 标明来源
  * ----------------------------------------------------------------------- */
+/** 类目件数（按商品真实的 tx 归属统计，L1 与 L2 各一份） */
 const txCount = Object.create(null);
 for (const sku in taxMembers) {
   const t = taxMembers[sku];
@@ -262,22 +268,78 @@ for (const sku in taxMembers) {
     txCount[key] = (txCount[key] || 0) + 1;
   }
 }
+
+const CAT_IMG_FROM_CDN = {
+  'Fashion Muslim': 'https://www.static-src.com/siva/asset/10_2025/L1_Fashion_Muslim.png',
+  'Handphone & Tablet': 'https://www.static-src.com/siva/asset/10_2025/L1_Tablet.png',
+  'Ticket, Vouchers & Travel': 'https://www.static-src.com/siva/asset/10_2025/L1_Travel.png',
+};
+/** 剩下 5 个一级类目：源站 facet 无图，官方 CDN 上也不存在类目图（288 + 1134 个命名/目录组合实测 404）。
+ *  用「该类目最热商品的主图」当类目图会挑到内衣、卫生巾这类完全不像类目代表的图（实测踩过），
+ *  所以改用**自绘的品牌红线条图标**（site/assets/cat-icons/*.svg，矢量、任意 DPI 清晰）；
+ *  categories.json 里 imageSource 标为 'icon'，**不冒充官方图**。 */
+const CAT_IMG_ICON = {
+  'Home & Living': '/assets/cat-icons/home-living.svg',
+  'Mainan, Buku & Stationery': '/assets/cat-icons/mainan.svg',
+  'Otomotif': '/assets/cat-icons/otomotif.svg',
+  'Fashion & Accessories': '/assets/cat-icons/fashion.svg',
+  'Peralatan Elektronik': '/assets/cat-icons/elektronik.svg',
+};
+/** 每个 L1 / L2 里「评价数最多（并列时比已售）」的那件真实商品（用于兜底类目图）
+ *  用评价数优先：有评论的商品通常是主力商品，主图更规整、更适合作类目代表图 */
+const better = (a, b) => !a || (b.rc || 0) > (a.rc || 0) || ((b.rc || 0) === (a.rc || 0) && (b.sold || 0) > (a.sold || 0));
+const bestByL1 = Object.create(null);
+const bestByL2 = Object.create(null);
+for (const r of rows) {
+  if (!r.img) continue;
+  const t = r.tx || [];
+  if (!t[0]) continue;
+  if (better(bestByL1[t[0]], r)) bestByL1[t[0]] = r;
+  if (t[1]) {
+    const k = t[0] + ' > ' + t[1];
+    if (better(bestByL2[k], r)) bestByL2[k] = r;
+  }
+}
+function catImage(l1, l2) {
+  if (l1 && l1.imageUrl) return { image: l1.imageUrl, imageSource: 'facet' };
+  if (l1 && CAT_IMG_FROM_CDN[l1.label]) return { image: CAT_IMG_FROM_CDN[l1.label], imageSource: 'cdn' };
+  if (l1 && CAT_IMG_ICON[l1.label]) return { image: CAT_IMG_ICON[l1.label], imageSource: 'icon' };
+  const b = l1 ? bestByL1[l1.label] : null;
+  if (b) return { image: b.img, imageSource: 'product', imageProduct: b.id };
+  if (l2) {
+    const bb = bestByL2[l2.parentLabel + ' > ' + l2.label];
+    if (bb) return { image: bb.img, imageSource: 'product', imageProduct: bb.id };
+  }
+  return { image: '', imageSource: 'none' };
+}
 const categoriesJson = {
   total: rows.length,
-  roots: facetTree.data.map((l1) => ({
-    label: l1.label, value: l1.value, id: l1.id || '',
-    // 官方类目图（源站 facet 自带，200×200 PNG，比店铺 Katalog 的 110px 磁片图清晰得多）
-    image: l1.imageUrl || '',
-    count: txCount[l1.label] || 0,
-    children: (l1.subCategory || []).map((l2) => ({
-      label: l2.label, value: l2.value,
-      image: l2.imageUrl || '',
-      count: txCount[l1.label + ' > ' + l2.label] || 0,
-    })),
-  })),
+  roots: facetTree.data.map((l1) => {
+    const im = catImage(l1, null);
+    return {
+      label: l1.label, value: l1.value, id: l1.id || '',
+      image: im.image, imageSource: im.imageSource,
+      count: txCount[l1.label] || 0,
+      children: (l1.subCategory || []).map((l2) => {
+        const im2 = catImage(l2, { label: l2.label, parentLabel: l1.label });
+        return {
+          label: l2.label, value: l2.value,
+          image: im2.image, imageSource: im2.imageSource,
+          count: txCount[l1.label + ' > ' + l2.label] || 0,
+        };
+      }),
+    };
+  }),
 };
 put('categories.json', categoriesJson, false);
+const imgSrcs = { facet: 0, cdn: 0, product: 0, none: 0 };
+let l2srcs = { facet: 0, cdn: 0, product: 0, none: 0 };
+for (const r of categoriesJson.roots) {
+  imgSrcs[r.imageSource] = (imgSrcs[r.imageSource] || 0) + 1;
+  for (const c of r.children) l2srcs[c.imageSource] = (l2srcs[c.imageSource] || 0) + 1;
+}
 msgs.push(`[parse] 类目树：${categoriesJson.roots.length} 个 L1 / ${categoriesJson.roots.reduce((a, r) => a + r.children.length, 0)} 个 L2`);
+msgs.push(`[parse] 类目图：L1 ${JSON.stringify(imgSrcs)}（facet=官方图 / cdn=CDN 实测补的 / product=用该类真实商品图 / none=确实没有）｜L2 ${JSON.stringify(l2srcs)}`);
 
 /* -------------------------------------------------------------------------
  * 7. home.json（首页 14 个版式区块）
