@@ -96,6 +96,31 @@ for (const f of sliceFiles) {
 msgs.push(`[parse] 归属：${Object.keys(catMembers).length} 件有 Katalog 归属，${Object.keys(taxMembers).length} 件有类目归属`);
 
 /* -------------------------------------------------------------------------
+ * 3.5 热销专区（运营指定 10 件 · 6 折）
+ *   口径：活动价 = 源站标价 × 0.6（取整到 50 盾），划线价 = 源站标价，折扣角标 -40%。
+ *   这 10 件的活动价**直接写进索引**（不是只写一份专区数据），所以
+ *   首页专区 / 类目页 / 搜索 / 商品页 / 购物车 / 结账 六处价格口径完全一致（否则会出现
+ *   「专区里 6 折、加购后变原价」的自相矛盾）。data/hot.json 供首页专区渲染，带真实评论引用。
+ * ----------------------------------------------------------------------- */
+const HOT_SKUS = [
+  'RAM-70107-22729', // Ayyomi Omega 3 Eggs 10 Pieces
+  'RAM-70107-12376', // Biokul Yogurt Greek Plain 80gr
+  'RAM-70107-21998', // Kin Yoghurt Bulgarian Black 200ml
+  'RAM-70107-02069', // Haagen-Dazs Belgian Chocolate 473ml Pint
+  'RAM-70107-04162', // Lorenz Saltletts Brezel 150gr
+  'RAM-70107-01260', // Ferrero Rocher Chocolate T24 300gr Box
+  'RAM-70107-07982', // Kanzler Crispy Chic Nugget 450gr
+  'RAM-70107-12287', // 9PM Beef Gaseumsal Pack
+  'RAM-70107-21193', // Udang Pancet Besar 230-250g
+  'RAM-70107-21195', // Salmon Premium Fillet 190-200g
+];
+const HOT_FACTOR = 0.6;                       // 6 折
+const HOT_PCT = Math.round((1 - HOT_FACTOR) * 100);  // 40（角标 -40%）
+const hotSet = new Set(HOT_SKUS);
+/** 活动价：取整到 50 盾（印尼盾面额习惯），最低 100 */
+const hotPrice = (n) => Math.max(100, Math.round((Number(n) || 0) * HOT_FACTOR / 50) * 50);
+
+/* -------------------------------------------------------------------------
  * 3. 索引行（16 列 TSV）
  * ----------------------------------------------------------------------- */
 const slugOf = (url) => {
@@ -132,13 +157,25 @@ for (const p of allProducts) {
   const rev = p.review || {};
   const img = (p.images && p.images[0]) || p.imageUrl || '';
   if (img) imgSet.add(img);
+  /* 原站标价（活动价的划线基准） */
+  const srcSale = Math.round(Number(price.salePrice != null ? price.salePrice : price.minPrice) || 0);
+  const srcList = Math.round(Number(price.listPrice != null ? price.listPrice : price.salePrice) || 0);
+  /** 热销专区 10 件：活动价 = 源站标价 × 0.6，**划线价取源站标价本身**
+   *  （这样屏幕上「划线价 × 0.6 = 现价、角标 -40%」三者数学上完全自洽；
+   *   源站若另有更高的 listPrice，只留档到 sourceList，不拿去当划线价以免角标与划线价对不上） */
+  const isHot = hotSet.has(p.sku);
+  const sale = isHot ? hotPrice(srcSale) : srcSale;
+  const list = isHot ? srcSale : srcList;
+  const discount = isHot ? HOT_PCT : Math.round(Number(price.discount) || 0);
+  const badges = badgesOf(p);
+  if (isHot) badges.unshift('Hot Deal -' + HOT_PCT + '%');
   rows.push({
     id: p.sku,
     name: p.name || '',
     slug: slugOf(p.url) || p.sku,
-    sale: Math.round(Number(price.salePrice != null ? price.salePrice : price.minPrice) || 0),
-    list: Math.round(Number(price.listPrice != null ? price.listPrice : price.salePrice) || 0),
-    discount: Math.round(Number(price.discount) || 0),
+    sale,
+    list,
+    discount,
     rating: Number(rev.absoluteRating || rev.rating || 0),
     rc: Math.round(Number(rev.count) || 0),
     img,
@@ -148,7 +185,10 @@ for (const p of allProducts) {
     cats: catMembers[p.sku] || [],
     tx: taxMembers[p.sku] || [],
     loc: p.location || '',
-    badges: badgesOf(p),
+    badges: badges.slice(0, 2),
+    hot: isHot || undefined,
+    srcPrice: isHot ? srcSale : undefined,
+    srcList: isHot ? srcList : undefined,
   });
 }
 const tsv =
@@ -160,6 +200,47 @@ const tsv =
   ].join('\t')).join('\n') + '\n';
 const idxBytes = put('index.json.gz', tsv, true);
 msgs.push(`[parse] 索引：${rows.length} 件 → data/index.json.gz ${(idxBytes / 1048576).toFixed(2)} MB`);
+
+/* -------------------------------------------------------------------------
+ * 3.6 data/hot.json —— 首页「热销专区」的 10 件（6 折），带**真实评论引用**
+ *   · price/list/discount 与索引完全一致（同一次计算，不存在两套价）
+ *   · quote 取该商品真实评论里第一条有文字/图片的（没有就为 null，卡片不显示 quote，不编造）
+ * ----------------------------------------------------------------------- */
+const rowById = new Map(rows.map((r) => [r.id, r]));
+const hotItems = HOT_SKUS.map((sku, i) => {
+  const r = rowById.get(sku);
+  if (!r) return null;
+  let quote = null;
+  try {
+    const f = path.join(RAW, 'detail', sku.replace(/[^\w-]/g, '_') + '.json');
+    if (fs.existsSync(f)) {
+      const d = j(f);
+      const first = (d.reviews || []).find((x) => (x.t && x.t.trim()) || (x.imgs || []).length);
+      if (first) quote = { u: first.u || 'Pembeli Ranch Market', r: Number(first.r) || 0, t: String(first.t || '').slice(0, 160), d: Number(first.d || 0) };
+    }
+  } catch (e) { quote = null; }
+  return {
+    rank: i + 1,
+    id: r.id, name: r.name, slug: r.slug, img: r.img, brand: r.brand,
+    price: r.sale, list: r.list, discount: r.discount,
+    sourcePrice: r.srcPrice,            // 源站标价（= 划线价，便于核对「×0.6」是否算对）
+    sourceListPrice: r.srcList,         // 源站自己的划线价（若有，仅留档）
+    rating: r.rating, rc: r.rc, sold: r.sold, loc: r.loc, tags: r.tags, badges: r.badges,
+    quote: quote,
+  };
+}).filter(Boolean);
+const hotJson = {
+  updated: new Date().toISOString(),
+  title: 'Hot Deal — Diskon 40%',
+  subtitle: 'Pilihan produk terlaris Ranch Market, harga promo selama persediaan masih ada',
+  badgePct: HOT_PCT,
+  note: '*Harga diskon 40% sudah termasuk pada harga yang tampil. Berlaku selama persediaan masih ada.',
+  items: hotItems,
+};
+put('hot.json', hotJson, false);
+const hotSold = hotItems.reduce((n, x) => n + (x.sold || 0), 0);
+const hotQuotes = hotItems.filter((x) => x.quote).length;
+msgs.push(`[parse] 热销专区：${hotItems.length} 件（${HOT_PCT}% off，真实评论引用 ${hotQuotes} 条，合计已售 ${hotSold}）→ data/hot.json`);
 
 /* -------------------------------------------------------------------------
  * 4. store.json（店铺元信息 + 门店 + 券 + 服务指标）

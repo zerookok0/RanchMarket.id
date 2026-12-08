@@ -129,6 +129,30 @@
       }).join('') + '</div></section>';
   }
 
+  /** 热销专区（Hot Deal · 6 折，10 件运营指定商品，价格与索引同源）
+   *  位置：插在首页 hero（第一组 banner 轮播）**之后**，其余源站区块顺序不动。 */
+  function renderHotZone(host) {
+    RM.data.hot().then(function (h) {
+      if (!h || !(h.items || []).length) return;
+      var zone = document.createElement('section');
+      zone.className = 'section hot-zone';
+      zone.id = 'sec-hot';
+      zone.innerHTML =
+        '<div class="hz-head">' +
+          '<span class="hz-title">' + esc(h.title || 'Hot Deal') + '</span>' +
+          '<span class="hz-badge">Diskon ' + (h.badgePct || 40) + '%</span>' +
+          '<span class="hz-sub">' + esc(h.subtitle || '') + '</span>' +
+          '<a class="hz-more" href="/produk">Lihat semua</a>' +
+        '</div>' +
+        '<div class="hot-grid">' + h.items.map(function (it) { return RM.ui.hotCard(it); }).join('') + '</div>' +
+        '<div class="hz-note">' + esc(h.note || '') + '</div>';
+      var firstBlock = host.querySelector('.layout-block');
+      if (firstBlock && firstBlock.nextSibling) host.insertBefore(zone, firstBlock.nextSibling);
+      else if (firstBlock) host.appendChild(zone);
+      else host.prepend(zone);
+    }).catch(function (e) { console.warn('[home] hot.json 加载失败：' + e.message); });
+  }
+
   /** 渲染一个版式区块（返回 HTML 或空串） */
   function renderBlock(block, ctx) {
     if (block.type === 'BANNERS') {
@@ -184,6 +208,8 @@
     // 轮播 + 横滑箭头装配（RM.ui 里的通用实现）
     RM.ui.mountBanner(host);
     RM.ui.mountRows(host);
+    // 热销专区（插在第一组 banner 之后）
+    renderHotZone(host);
   }).catch(function (e) {
     var host = RM.$('#home-blocks');
     if (host) host.innerHTML = '<div class="empty"><div class="ico">⚠️</div>Gagal memuat konten beranda: ' + esc(e.message) + '</div>';

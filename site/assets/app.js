@@ -189,6 +189,8 @@
     catalogs: function () { return RM.data.cached('catalogs', RM.config.dataBase + '/catalogs.json'); },
     categories: function () { return RM.data.cached('categories', RM.config.dataBase + '/categories.json'); },
     home: function () { return RM.data.cached('home', RM.config.dataBase + '/home.json'); },
+    /** 首页「热销专区」（运营指定 10 件 · 6 折，带真实评论引用） */
+    hot: function () { return RM.data.cached('hot', RM.config.dataBase + '/hot.json'); },
     policy: function () { return RM.data.cached('policy', RM.config.dataBase + '/policy.json'); },
 
     /** 全量索引（gzip 分片，**TSV 文本**）：首行以 # 开头是列说明，其余 1 行 1 件商品 */
@@ -635,6 +637,34 @@
       return h;
     },
 
+    /** 热销专区商品卡（首页 Hot Deal 用）：折扣角标 + 大图 + 名称 + 现价/划线 + 星级·已售 +
+     *  **真实评论引用**（没有文字评论就不显示，不编造）+ 直接加购。
+     *  样式复用 base.css 的 .hot-card 一套（卡片、角标、价格、引用块都在），仅品牌色在 15.x 段覆盖。 */
+    hotCard: function (it) {
+      var href = '/p/' + (it.slug || it.id) + '/ps--' + it.id;
+      var stars = '';
+      var full = Math.round(Number(it.rating) || 0);
+      for (var s = 0; s < 5; s++) stars += s < full ? '★' : '☆';
+      var med = RM.img.medium(it.img), big = RM.img.full(it.img);
+      var quote = it.quote
+        ? '<div class="quote"><span class="q-st">' + esc(stars) + '</span>' +
+            '<span class="q-t">' + esc(it.quote.t) + '</span>' +
+            '<span class="q-u">' + esc(it.quote.u) + (it.quote.d ? ' · ' + esc(RM.fmt.date(it.quote.d)) : '') + '</span></div>'
+        : '<div class="quote empty-q">Belum ada ulasan tertulis</div>';
+      return '<div class="hot-card" data-card="' + esc(it.id) + '">' +
+        '<a class="thumb" href="' + href + '">' +
+          '<span class="hot-badge">-' + (it.discount || 40) + '%</span>' +
+          '<img src="' + esc(med) + '" srcset="' + esc(med) + ' 1x, ' + esc(big) + ' 2x" alt="' + esc(it.name) + '" loading="lazy" decoding="async" onerror="RM.img.onError(this)">' +
+        '</a>' +
+        '<a class="nm" href="' + href + '">' + esc(it.name) + '</a>' +
+        '<div class="pr"><b>' + RM.fmt.rp(it.price) + '</b><s>' + RM.fmt.rp(it.list) + '</s></div>' +
+        '<div class="rate"><span class="st">' + stars + '</span><b>' + (Number(it.rating) || 0).toFixed(1) + '</b>' +
+          (it.sold ? '<span class="mo">· Terjual ' + RM.fmt.short(it.sold) + '</span>' : '') + '</div>' +
+        quote +
+        '<button class="btn hot-add" type="button" data-add="' + esc(it.id) + '" data-price="' + Number(it.price) + '" data-list="' + Number(it.list) + '">Tambah ke Bag</button>' +
+        '</div>';
+    },
+
     /** 商品卡（首页/列表/搜索共用；卡片内所有可点区域都真跳转） */
     pcard: function (p, opts) {
       opts = opts || {};
@@ -923,9 +953,21 @@
       e.preventDefault();
       e.stopPropagation();
       var id = btn.getAttribute('data-add');
+      /* 活动价：热销专区的按钮自带 data-price / data-list（活动价与划线价）。
+         索引里的价格本来也已经按活动价写过（parse.mjs 同一处计算），这里再兜一层，
+         保证「专区里看到的价 = 加购后的价」，不会出现两个价。 */
+      var pPrice = Number(btn.getAttribute('data-price'));
+      var pList = Number(btn.getAttribute('data-list'));
       RM.data.byId(id).then(function (p) {
         if (!p) return;
-        RM.cart.add(p, 1);
+        var item = p;
+        if (pPrice > 0) {
+          item = {};
+          for (var k in p) item[k] = p[k];
+          item.price = pPrice;
+          if (pList > 0) item.list = pList;
+        }
+        RM.cart.add(item, 1);
         RM.mount.paintCart();
       }).catch(function () {});
     });
