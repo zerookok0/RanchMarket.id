@@ -281,12 +281,18 @@
     return h;
   }
 
-  /* 卖点 chip：row.tags + row.badges（促销类标签与角标走 .chip.hot），最多 6 个 */
+  /* 卖点 chip：row.tags + row.badges（促销类标签与角标走 .chip.hot），最多 6 个。
+     ★ 去重口径（用户反馈「免费送货提到了 3 次」）：配送/自提类的点**只在各自的功能区出现一次**——
+       · Gratis ongkir → 上方 .pdp-ship 配送行
+       · Ambil di toko → 右侧「Ambil di toko」门店选择块标题
+       所以这里把这两类标签过滤掉，避免同一卖点重复出现。 */
+  var DELIVERY_DUP = /gratis ongkir|free shipping|gratis kirim|ambil di toko|click\s*&\s*collect/i;
   function chipsHtml(m) {
     var out = [], seen = {};
     function push(label, cls) {
       label = txt(label, '');
       if (!label || seen[label] || out.length >= 6) return;
+      if (DELIVERY_DUP.test(label)) return;            // 已在配送行 / 自提块出现过，不再重复
       seen[label] = 1;
       out.push('<span class="' + (cls || 'chip') + '">' + RM.ui.icon.check + ' ' + esc(label) + '</span>');
     }
@@ -298,25 +304,29 @@
     return out.length ? '<div class="chip-row">' + out.join('') + '</div>' : '';
   }
 
-  /* 保障条：手机端 .m-trust（base.css 只在 ≤720 显示）/ 桌面一行 .chip-row */
+  /* 保障条（静态三条，**不含** Gratis ongkir / Ambil di toko —— 那两个各自由配送行与自提块承担）：
+     手机端 .m-trust（base.css 只在 ≤720 显示）/ 桌面一行 .chip-row，内容完全一致，避免同一卖点两处出现 */
+  var TRUST_ITEMS = [
+    { icon: null, text: 'Pasti original' },
+    { icon: 'check', text: 'Disediakan Ranch Market' },
+    { icon: null, text: 'Klaim barang segar 24 jam' },
+  ];
   function trustMobileHtml() {
     return '<div class="m-trust">' +
-      '<span>' + SVG.truck + 'Gratis ongkir</span><i>·</i>' +
       '<span>' + SVG.shield + 'Pasti original</span><i>·</i>' +
-      '<span>🏬 Ambil di toko</span>' +
+      '<span>' + RM.ui.icon.check + 'Disediakan Ranch Market</span><i>·</i>' +
+      '<span>↩️ Klaim barang segar 24 jam</span>' +
       '</div>';
   }
   function trustDesktopHtml() {
     return '<div class="chip-row" id="pdp-trust-desk">' +
-      '<span class="chip">' + RM.ui.icon.check + ' Disediakan Ranch Market</span>' +
-      '<span class="chip">' + SVG.truck + ' Gratis ongkir</span>' +
       '<span class="chip">' + SVG.shield + ' Pasti original</span>' +
-      '<span class="chip">🏬 Ambil di toko (Click &amp; Collect)</span>' +
+      '<span class="chip">' + RM.ui.icon.check + ' Disediakan Ranch Market</span>' +
       '<span class="chip">↩️ Klaim barang segar 24 jam</span>' +
       '</div>';
   }
 
-  /* Highlight：全部条目都来自索引行的真实字段，最多 5 条 */
+  /* Highlight：全部条目都来自索引行的真实字段，最多 5 条（★ 同样不重复配送/自提卖点） */
   function highlightHtml(m) {
     var out = [], seen = {};
     function push(t) {
@@ -325,10 +335,8 @@
       seen[s] = 1;
       out.push('<li>' + RM.ui.icon.check + '<span>' + esc(s) + '</span></li>');
     }
-    if (m.disc && m.list > m.price) push('Hemat ' + RM.fmt.rp(m.list - m.price) + ' (' + m.disc + '% dari harga normal)');
+    if (m.disc && m.list > m.price) push('Hemat ' + RM.fmt.rp(m.list - m.price) + ' dari harga normal');
     if (m.sold) push('Terjual ' + RM.fmt.short(m.sold) + ' di Ranch Market');
-    if (hasTag(m.row, 'FREE_SHIPPING')) push('Gratis ongkir ke seluruh Indonesia');
-    if (hasTag(m.row, 'CNC_AVAILABLE')) push('Bisa diambil sendiri di 20 gerai (Click & Collect)');
     if (m.rating) push('Rating ' + m.rating.toFixed(1) + (m.rc ? ' dari ' + RM.fmt.short(m.rc) + ' ulasan' : ''));
     if (m.brand) push('Brand: ' + m.brand);
     if (m.row.loc) push('Dikirim dari ' + m.row.loc);
@@ -338,27 +346,13 @@
     return '<div class="highlight"><h5>Highlight</h5><ul>' + out.join('') + '</ul></div>';
   }
 
-  /* 变体区：索引行没有多变体 SKU 数据 → 单规格 + 真实展示项，绝不编造 SKU 价格、不做假可选 */
-  function variantHtml(m) {
-    var out = [], seen = {};
-    function push(label, on) {
-      label = txt(label, '');
-      if (!label || seen[label] || out.length >= 6) return;
-      seen[label] = 1;
-      out.push('<span class="opt' + (on ? ' on' : '') + '">' + esc(label) + '</span>');
-    }
-    push('1 satuan', true);                                    // 唯一规格（选中态）
-    if (m.sold) push('Terjual ' + RM.fmt.short(m.sold));
-    if (hasTag(m.row, 'FREE_SHIPPING')) push('Gratis ongkir');
-    if (hasTag(m.row, 'CNC_AVAILABLE')) push('Ambil di toko');
-    if (m.brand) push(m.brand);
-    if (m.row.loc) push(m.row.loc);
-    return '<div class="opt-block"><h5>Varian</h5>' +
-      '<div class="opt-list">' + out.join('') + '</div>' +
-      '<div class="variant-note" style="margin-top:8px">Produk ini dijual dalam 1 varian / satuan. ' +
-      'Data varian per-SKU (harga &amp; stok tiap varian) tidak tersedia di indeks toko, ' +
-      'jadi harga yang ditampilkan adalah harga satuan produk ini.</div></div>';
-  }
+  /* 变体区：**已删除**。
+     实测核实（_recon/probe-variant.mjs）：这个店铺 17,220 件商品里多变体 = 0
+     （itemCount>1: 0、hasVariants=true: 0、expandedProducts: 0），即全部是单规格 ——
+     源站 PDP 根本不会出现变体选择器。所以本站不再显示「Varian」区块
+     （之前那版是不可点的自造展示项，属多余）。若将来索引里出现真实多变体数据，
+     在此处按数据渲染真正的可点选变体即可。 */
+  function variantHtml() { return ''; }
 
   function qtyHtml() {
     return '<div class="opt-block"><h5>Jumlah</h5>' +
@@ -380,9 +374,10 @@
     h += '<div class="pdp-ratingpill" role="button" tabindex="0" id="pdp-ratingpill">' +
       '<span class="rp-star">' + RM.ui.icon.star + '</span><b>' + m.rating.toFixed(1) + '</b>' +
       '<span class="rp-count">(' + RM.fmt.short(m.rc) + ' ulasan)</span></div>';
-    // 配送行（源站 PDP 的「Pilih lokasi untuk cek pengiriman」）：本店全场免运费 + 20 家门店自提
+    // 配送行（源站 PDP 的「Pilih lokasi untuk cek pengiriman」）：
+    // ★ 只讲「配送」这一件事；「Ambil di toko」由右侧门店选择块承担，避免同一卖点出现两次
     h += '<button type="button" class="pdp-ship" id="pdp-ship">' + SVG.truck +
-      '<span>Gratis ongkir ke seluruh Indonesia · bisa juga ambil di 20 gerai Ranch Market</span><i>›</i></button>';
+      '<span>Gratis ongkir ke seluruh Indonesia · estimasi tiba besok</span><i>›</i></button>';
     h += priceBlockHtml(m);
     var sub = [];
     if (m.sold) sub.push('<span>Terjual ' + RM.fmt.short(m.sold) + '</span>');
@@ -413,10 +408,11 @@
       '<img class="av" src="/assets/logo-ranch-round.png" alt="' + esc(name) + '" style="object-fit:contain" onerror="RM.img.onError(this)">' +
       '<div style="min-width:0">' +
       '<div class="nm">' + esc(name) + '</div>' +
-      '<div class="sh" style="display:flex;align-items:center;gap:6px">' + esc(txt(st.code, 'RAM-70107')) + ' · Toko Resmi' +
-      (badge ? '<img src="' + esc(badge) + '" alt="' + esc(txt(st.badge && st.badge.name, 'Toko Resmi')) + '" style="height:16px;width:auto" onerror="RM.img.onError(this)">' : '') +
+      /* ★ 「Toko Resmi」只出现一次（原来 RAM-70107 那行与下面那行各写了一次） */
+      '<div class="sh" style="display:flex;align-items:center;gap:6px">' + esc(txt(st.code, 'RAM-70107')) +
+      (badge ? '<img src="' + esc(badge) + '" alt="" style="height:16px;width:auto" onerror="RM.img.onError(this)">' : '') +
       '</div>' +
-      '<div class="sh">' + esc(badge ? txt(st.badge && st.badge.name, 'Toko Resmi') : 'Toko Resmi') + '</div>' +
+      '<div class="sh">' + esc(txt(st.badge && st.badge.name, 'Toko Resmi')) + '</div>' +
       '</div>' +
       '</div>' +
       '<div class="stats">' +
@@ -428,29 +424,8 @@
       '</div>';
   }
 
-  /* 自提门店行：<label class="pt"> + 原生 radio（真正的单选，无需 preventDefault） */
-  function pickupRowsHtml(list, selCode) {
-    return list.map(function (p) {
-      if (!p) return '';
-      var on = String(p.code) === String(selCode);
-      var nm = txt(p.name, 'Ranch Market');
-      var city = txt(p.city, '');
-      var addr = txt(p.address, '');
-      // 门店名里已经含城市时不再重复城市名（源站门店名的格式就是「店名 - Kota …」）
-      var line2 = (city && nm.toLowerCase().indexOf(city.toLowerCase()) < 0) ? (city + ' · ' + addr) : addr;
-      return '<label class="pt' + (on ? ' on' : '') + '" data-code="' + esc(p.code) + '">' +
-        '<input class="sr-only" type="radio" name="rm-pickup" value="' + esc(p.code) + '"' + (on ? ' checked' : '') + '>' +
-        '<div style="min-width:0">' +
-        '<div class="nm">' + esc(nm) + '</div>' +
-        '<div class="addr">' + esc(line2) + '</div>' +
-        '<div class="dist">Buka ' + esc(txt(p.open, '09.00')) + '–' + esc(txt(p.close, '22.00')) + '</div>' +
-        '</div>' +
-        '<span class="ok">Gratis</span>' +
-        '</label>';
-    }).join('');
-  }
-
-  /* Ambil di toko：store.pickup.all（20 家）先列 8 家，再 Lihat semua 展开 */
+  /* Ambil di toko：**下拉选择器**（点一下展开、选一家即生效），不再铺一列每行都能点。
+     选中项写入 localStorage（rm_pickup），并同步站点头部的「Ambil di toko」行。 */
   function currentPickup() {
     var st = state.store || {};
     var all = arr(st.pickup && st.pickup.all);
@@ -459,20 +434,36 @@
     for (var i = 0; i < all.length; i++) if (all[i] && String(all[i].code) === String(code)) return all[i];
     return all[0] || null;
   }
+  /** 选中门店的详情行（地址 / 营业时间 / 「Dipilih」标记） */
+  function pickupDetailHtml(p) {
+    if (!p) return '';
+    var nm = txt(p.name, ''), city = txt(p.city, ''), addr = txt(p.address, '');
+    var line2 = (city && nm.toLowerCase().indexOf(city.toLowerCase()) < 0) ? (city + ' · ' + addr) : addr;
+    return '<div class="addr">' + esc(line2) + '</div>' +
+      '<div class="dist">Buka ' + esc(txt(p.open, '09.00')) + '–' + esc(txt(p.close, '22.00')) + ' · Gratis, siap diambil hari ini</div>' +
+      '<div class="pt-on">' + RM.ui.icon.check + ' Dipilih: <b>' + esc(nm) + '</b></div>';
+  }
   function pickupHtml() {
     var st = state.store || {};
     var all = arr(st.pickup && st.pickup.all);
-    var h = '<div class="pickup" id="pdp-pickup"><h5>' + RM.ui.icon.store + ' Ambil di toko</h5>';
+    var h = '<div class="pickup" id="pdp-pickup"><h5>' + RM.ui.icon.store + ' Ambil di toko (Click &amp; Collect)</h5>';
     if (!all.length) {
       return h + '<div style="font-size:11.5px;color:var(--muted);margin-top:6px">Daftar toko belum tersedia.</div></div>';
     }
     var cur = currentPickup();
-    h += '<div style="font-size:11.5px;color:var(--muted);margin:4px 0">Dipilih: <b id="pdp-pickup-cur" style="color:var(--ink)">' + esc(cur ? cur.name : '—') + '</b></div>';
-    h += '<div id="pdp-pickup-list">' + pickupRowsHtml(all.slice(0, 8), cur && cur.code) + '</div>';
-    if (all.length > 8) {
-      h += '<div id="pdp-pickup-rest" hidden>' + pickupRowsHtml(all.slice(8), cur && cur.code) + '</div>' +
-        '<button class="btn ghost sm block" type="button" id="pdp-pickup-all" data-total="' + all.length + '" style="margin-top:10px">Lihat semua ' + all.length + ' toko</button>';
-    }
+    var opts = all.map(function (p) {
+      var nm = txt(p.name, 'Ranch Market');
+      var city = txt(p.city, '');
+      // 选项文案只保留「店名 — 城市」（营业时间在下方详情行里显示，避免选项过长被截断）
+      var label = nm + ((city && nm.toLowerCase().indexOf(city.toLowerCase()) < 0) ? ' — ' + city : '');
+      return '<option value="' + esc(p.code) + '"' + (cur && String(p.code) === String(cur.code) ? ' selected' : '') + '>' +
+        esc(label) + '</option>';
+    }).join('');
+    h += '<div class="field" style="margin:8px 0 0">' +
+      '<label for="pdp-pickup-select">Pilih toko</label>' +
+      '<select id="pdp-pickup-select" aria-label="Pilih toko Ranch Market untuk Ambil di toko">' + opts + '</select>' +
+      '</div>';
+    h += '<div class="pt-detail" id="pdp-pickup-detail">' + pickupDetailHtml(cur) + '</div>';
     return h + '</div>';
   }
 
@@ -730,37 +721,19 @@
     var all = arr(st.pickup && st.pickup.all), hit = null;
     for (var i = 0; i < all.length; i++) if (all[i] && String(all[i].code) === String(code)) hit = all[i];
     if (!hit) return;
-    RM.$$('#pdp-pickup .pt').forEach(function (el) {
-      el.classList.toggle('on', el.getAttribute('data-code') === String(code));
-    });
     RM.store.set(PICKUP_KEY, {
       code: hit.code, name: hit.name, city: hit.city, address: hit.address,
       open: hit.open, close: hit.close,
     });
-    var cur = RM.$('#pdp-pickup-cur');
-    if (cur) cur.textContent = hit.name;
+    var detail = RM.$('#pdp-pickup-detail');
+    if (detail) detail.innerHTML = pickupDetailHtml(hit);
     var hdr = RM.$('#hdr-pickup');          // 站点头部的「Ambil di toko」行（RM.mount 装配）
     if (hdr) hdr.textContent = hit.name;
     RM.toast('Ambil di toko: ' + hit.name);
   }
   function bindPickup() {
-    var box = RM.$('#pdp-pickup');
-    if (!box) return;
-    box.addEventListener('change', function (e) {
-      var input = e.target && e.target.closest ? e.target.closest('input[type="radio"][name="rm-pickup"]') : null;
-      if (!input) return;
-      selectPickup(input.value);
-    });
-    var more = RM.$('#pdp-pickup-all');
-    if (more) more.addEventListener('click', function () {
-      var rest = RM.$('#pdp-pickup-rest');
-      if (!rest) return;
-      var total = Number(more.getAttribute('data-total')) || 20;
-      // 当前是收起（hidden=true）→ 本次点击即展开；按钮文案随展开态切换
-      var willExpand = !!rest.hidden;
-      rest.hidden = !willExpand;
-      more.textContent = willExpand ? 'Tampilkan lebih sedikit' : ('Lihat semua ' + total + ' toko');
-    });
+    var sel = RM.$('#pdp-pickup-select');
+    if (sel) sel.addEventListener('change', function () { selectPickup(sel.value); });
   }
   /* 头部「Ambil di toko」行：同步所选门店。
      RM.mount() 与本文件都对同一个 RM.data.store() 缓存 Promise 注册 then，

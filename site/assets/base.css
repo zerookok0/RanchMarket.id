@@ -1080,8 +1080,19 @@ img.long-banner { display: block; width: 100%; aspect-ratio: 1200 / 170; object-
 }
 
 /* -------------------------------------------------------------------------
-   15.14 门店自提列表（源站 PDP / 结账页的 Ambil di toko）
+   15.14 门店自提（PDP 右侧「Ambil di toko」）—— 已改为**下拉选择**：
+   一个 select（点一下展开、选一家生效），下面一行所选门店的地址/营业时间/「Dipilih」标记。
    ----------------------------------------------------------------------- */
+.pickup .pt-detail { margin-top: 10px; font-size: 12px; }
+.pickup .pt-detail .addr { color: var(--muted); font-size: 11.5px; line-height: 1.6; }
+.pickup .pt-detail .dist { color: var(--muted-2); font-size: 11.5px; margin-top: 4px; }
+.pickup .pt-detail .pt-on { display: flex; align-items: center; gap: 5px; margin-top: 8px; font-size: 11.5px; color: var(--green); font-weight: 600; }
+.pickup .pt-detail .pt-on svg { color: var(--green); }
+.pickup select {
+  width: 100%; height: 42px; border: 1px solid #d9d9d9; border-radius: 8px; padding: 0 10px;
+  font-size: 12.5px; background: #fff; color: var(--ink); outline: 0; max-width: 100%;
+}
+.pickup select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(178, 22, 27, .1); }
 .pickup .pt .dist { color: var(--muted-2); font-size: 11px; }
 .pickup .pt.on { background: var(--blue-softer); }
 

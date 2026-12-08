@@ -168,7 +168,7 @@ for (const p of allProducts) {
   const list = isHot ? srcSale : srcList;
   const discount = isHot ? HOT_PCT : Math.round(Number(price.discount) || 0);
   const badges = badgesOf(p);
-  if (isHot) badges.unshift('Hot Deal -' + HOT_PCT + '%');
+  if (isHot) badges.unshift('Hot Deal');   // 折扣百分比由价格角标（-40%）单独承担，标签里不再重复
   rows.push({
     id: p.sku,
     name: p.name || '',
@@ -476,6 +476,25 @@ function idsOf(set) {
 put('home.json', { updated: new Date().toISOString(), source: 'officialstore/v2/layout', blocks }, false);
 msgs.push(`[parse] 首页区块：${blocks.length} 个（${blocks.map((b) => b.type).join(', ')}）`);
 
+/**
+ * 源站描述/规格里夹着 PHP 风格的**八进制转义**（实测 17,220 件里有 1,407 件命中）：
+ *   `\303\244` → UTF-8 的 "ä"（H\303\244agen-Dazs → Häagen-Dazs）
+ *   `\302\240` → 不换行空格（NBSP）
+ *   `\342\200\223` → 半角破折号 "–"
+ * 处理方式：把连续出现的八进制转义还原成字节序列再按 UTF-8 解码；
+ * 解出来是替换符（U+FFFD，说明不是 UTF-8 字节串）就原样保留，避免误伤。
+ */
+function decodeOctalEscapes(s) {
+  return String(s == null ? '' : s).replace(/(?:\\[0-7]{3})+/g, (m) => {
+    const bytes = (m.match(/\\[0-7]{3}/g) || []).map((x) => parseInt(x.slice(1), 8) & 0xff);
+    try {
+      const out = Buffer.from(bytes).toString('utf8');
+      return out.indexOf('\uFFFD') >= 0 ? m : out;
+    } catch (e) { return m; }
+  });
+}
+let octalFixed = 0;
+
 /* -------------------------------------------------------------------------
  * 8. 详情桶 pd/ + 评论桶 rv/
  * ----------------------------------------------------------------------- */
@@ -492,11 +511,28 @@ if (exists(detailDir)) {
     detailCount++;
     const b = bucketOf(rec.id);
     const pdRec = {};
-    if (rec.desc) { pdRec.d = rec.desc; descCount++; }
-    if (Array.isArray(rec.specs) && rec.specs.length) { pdRec.s = rec.specs; specCount++; }
+    if (rec.desc) {
+      const fixed = decodeOctalEscapes(rec.desc);
+      if (fixed !== rec.desc) octalFixed++;
+      pdRec.d = fixed;
+      descCount++;
+    }
+    if (Array.isArray(rec.specs) && rec.specs.length) {
+      pdRec.s = rec.specs.map((row) => Array.isArray(row)
+        ? [decodeOctalEscapes(row[0]), decodeOctalEscapes(row[1])]
+        : [decodeOctalEscapes(String(row)), '']);
+      specCount++;
+    }
     if (rec.review) { pdRec.r = rec.review; revSum++; }
     if (Object.keys(pdRec).length) pdBuckets[b][rec.id] = pdRec;
-    if (Array.isArray(rec.reviews) && rec.reviews.length) { rvBuckets[b][rec.id] = rec.reviews; reviewTextCount += rec.reviews.length; }
+    if (Array.isArray(rec.reviews) && rec.reviews.length) {
+      rvBuckets[b][rec.id] = rec.reviews.map((rv) => {
+        const t = decodeOctalEscapes(rv.t);
+        if (t !== rv.t) { octalFixed++; return Object.assign({}, rv, { t }); }
+        return rv;
+      });
+      reviewTextCount += rec.reviews.length;
+    }
   }
 }
 let pdBytes = 0, rvBytes = 0;
@@ -505,6 +541,7 @@ for (let i = 0; i < BUCKETS; i++) {
   rvBytes += put(path.join('rv', i + '.json.gz'), rvBuckets[i], true);
 }
 msgs.push(`[parse] 详情：${detailCount} 件（描述 ${descCount} / 规格 ${specCount} / 评分分布 ${revSum}）→ pd/ ${(pdBytes / 1048576).toFixed(1)} MB；评论 ${reviewTextCount} 条 → rv/ ${(rvBytes / 1048576).toFixed(1)} MB`);
+msgs.push(`[parse] 文本清洗：还原源站八进制转义（\\303\\244 这类）共 ${octalFixed} 处`);
 
 /* -------------------------------------------------------------------------
  * 9. policy.json（由 scripts/fetch-policy.mjs 生成，这里只做存在性兜底）

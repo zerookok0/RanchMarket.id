@@ -43,7 +43,9 @@
 | 全部商品 | `/produk` | 店铺条 + 5 种排序（Terlaris/Termurah/Termahal/Terpopuler/Rating）+ 分页 60/页（共 287 页）+ 商品网格（桌面 6 列 / 手机 2 列） |
 | Katalog 墙 / Katalog 页 | `/katalog`、`/catalog?cat=<名>` | 不传参 = 36 个 Katalog 磁片墙；传参 = 左侧边栏（36 Katalog + 23 个 L1 / 119 个 L2 类目树 + 品牌复选 + 价格区间 + 评分）+ 右侧该 Katalog 商品网格 |
 | 类目页 | `/c?c=L2-40`（兼容 `L1-8`） | 面包屑 `Beranda › L1 › L2` 每级可点 + 同级类目快捷入口 + 商品网格（按真实类目归属过滤） |
-| 商品详情 | `/p/<slug>/ps--<id>`（兼容 `/p/<id>`、`/is--<id>`） | 图集（多图 + 缩略图 + 手机 `1/N` 计数 + 返回圆钮）+ 价格（划线 / `-N%` / `Hemat`）+ 评分 pill + 已售 + 卖点 chip + Highlight + 变体展示 + 数量步进 + `Tambah ke Keranjang` / `Beli Sekarang` + **`Ambil di toko`（20 家门店 + 单选写 `rm_pickup`）** + 卖家卡（Ranch Market / Gold / 4.8）+ 保障条 + 4 tab（**Detail / Spesifikasi / Ulasan / Rekomendasi**）+ 吸底购买条。Ulasan 有**真实评分分布条**与**真实评论**（头像/姓名/星级/日期/正文/评论图/有用数/已验证买家）+ 加载更多 |
+| 商品详情 | `/p/<slug>/ps--<id>`（兼容 `/p/<id>`、`/is--<id>`） | 图集（多图 + 缩略图 + 手机 `1/N` 计数 + 返回圆钮）+ 价格（划线 / `-N%` / `Hemat`）+ 评分 pill + 已售 + 卖点 chip + Highlight + 数量步进 + `Tambah ke Keranjang` / `Beli Sekarang` + **`Ambil di toko`（20 家门店，**下拉选择器**：点一下展开、选一家即生效，不再铺一列每行都能点）** + 卖家卡（Ranch Market / Toko Resmi / 4.8）+ 保障条 + 4 tab（**Detail / Spesifikasi / Ulasan / Rekomendasi**）+ 吸底购买条。Ulasan 有**真实评分分布条**与**真实评论**（头像/姓名/星级/日期/正文/评论图/有用数/已验证买家）+ 加载更多 |
+| 商品页卖点不重复 | 每个卖点全页**只出现一次**：`Gratis ongkir` → 配送行；`Ambil di toko` → 门店选择块标题；`Pasti original` / `Disediakan Ranch Market` / `Klaim barang segar 24 jam` → 保障条；促销标签（`Hot Deal` / `Best selling` / `Hadiah gratis`…）→ 卖点 chip；**折扣百分比只在价格角标出现一次**。`_recon/qa-pdp.mjs` 逐条断言计数 = 1 |
+| 无「Varian」区块 | 本店 17,220 件商品**全部单规格**（实测 `itemCount>1`: 0、`hasVariants=true`: 0、`expandedProducts`: 0），源站 PDP 也不会出现变体选择器 —— 本站**不显示变体区块**（早期那版不可点的展示项已删除） |
 | 搜索 | `/search?q=` | 全量本地索引 17,220 件：多词包含匹配 + 品牌/价格/评分筛选 + 6 种排序 + 分页；`milk`、`ayam`、`attack`、`smeg`、`riverland`、`usda` 等真能搜出商品 |
 | 购物车 | `/cart` | 按店铺分组、改数量/删除、原价与节省、合计、`Buat pesanan`；手机吸底条 |
 | 结账页 | `/checkout` | 契约 §3 head 三段 + §4 DOM；地址 / **Ambil di toko（20 家门店）** 二选一；支付方式**只有 Kartu Kredit / Debit**（卡字段首屏常驻），**无 COD** |
@@ -232,6 +234,8 @@ node scripts/fetch-policy.mjs     # 条款正文（断点续跑）
 ```
 
 > Windows 上 PowerShell 禁 `npm.ps1` 时，直接用 `node scripts/xxx.mjs`。
+> **推送报 `Failed to connect to github.com:443` 时**：本机系统代理（如 `127.0.0.1:7890`）与 git 默认的 HTTP/2 不兼容，
+> 仓库里已经写好 `git config http.version HTTP/1.1`（+ `http.postBuffer 524288000`），照常 `git push` 即可。
 
 ---
 
@@ -239,7 +243,9 @@ node scripts/fetch-policy.mjs     # 条款正文（断点续跑）
 
 ```
 [verify]      pass=108 fail=0     # 契约 §9 十条 + §8 禁止清单 + 路由 + 资源 + 数据 + 会员接口口径
-[e2e 真浏览器] pass=29  fail=0     # 首页→巨菜单→商品页→加购→购物车→结账→Purchase→成功页→搜索 全链路
+[e2e 真浏览器] pass=32  fail=0     # 首页→巨菜单→商品页→加购→购物车→结账→Purchase→成功页→搜索 全链路
+[qa-pdp]      pass=13  fail=0     # 门店下拉选择器 / 选中即生效 / 卖点各只出现一次 / Varian 已移除
+[qa-hot]      pass=7   fail=0     # 热销专区价格口径（6 折 × 6 处一致）
 [qa 桌面]      16 页：控制台错误 0 / 横向溢出 0 / 图片坏链 0
 [qa 手机 390]   9 页：控制台错误 0 / 横向溢出 0 / 图片坏链 0
 [qa-purchase] pass=5   fail=0     # 三处同源 / 单号复用 / Purchase 去重 / 订单落库 / 守卫期不跳转
