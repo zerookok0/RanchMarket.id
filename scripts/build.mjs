@@ -34,6 +34,41 @@ const DIST = path.join(ROOT, 'dist');
 /* 构建环境自报家门：Cloudflare 上构建失败时，看一眼日志就知道跑的是哪个 Node（Node 18/20/22 都支持） */
 console.log(`[build] node ${process.version} · ${process.platform} · root=${ROOT}`);
 
+/* ---------------------------------------------------------------------------
+ * 预检：Cloudflare Pages 会把这些文件**直接当配置读**，格式错就直接构建失败，而且报错很难懂。
+ * 实测事故：`.nvmrc` 里写了中文注释 → Pages 把整段文本当版本号 → `/bin/sh: 7: 22: not found`
+ *           （exit 127），构建在「装 Node」那一步就挂了 → 站点一直挂旧部署。
+ * 所以这里本地先卡住，别等上线才炸。
+ * ------------------------------------------------------------------------- */
+(function preflight() {
+  const problems = [];
+  const nvmrc = path.join(ROOT, '.nvmrc');
+  if (fs.existsSync(nvmrc)) {
+    const raw = fs.readFileSync(nvmrc, 'utf8');
+    if (!/^\d+(\.\d+){0,2}\r?\n?$/.test(raw)) {
+      problems.push('`.nvmrc` 必须是**单行版本号**（如 `22`），不能有注释/多行/空行 —— Cloudflare 会把整个文件内容当版本号执行');
+    }
+  }
+  const wr = path.join(ROOT, 'wrangler.toml');
+  if (fs.existsSync(wr)) {
+    const t = fs.readFileSync(wr, 'utf8');
+    if (!/^\s*pages_build_output_dir\s*=\s*"dist"/m.test(t)) problems.push('`wrangler.toml` 里缺少 pages_build_output_dir = "dist"');
+  } else {
+    problems.push('缺少 `wrangler.toml`（Cloudflare Pages 会读它拿构建输出目录）');
+  }
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+    if (!pkg.scripts || !/scripts\/build\.mjs/.test(pkg.scripts.build || '')) problems.push('`package.json` 的 build 脚本不是 node scripts/build.mjs');
+    if (pkg.engines && pkg.engines.node && !/^>=?\s*18/.test(String(pkg.engines.node))) problems.push('`package.json` engines.node 建议 >=18');
+  } catch (e) { problems.push('`package.json` 读取失败：' + e.message); }
+  if (problems.length) {
+    console.error('\n✗ 构建前预检未通过（这些会导致 Cloudflare Pages 直接构建失败）：');
+    problems.forEach((p) => console.error('   · ' + p));
+    process.exit(1);
+  }
+  console.log('[build] 预检通过：.nvmrc / wrangler.toml / package.json 格式正确');
+})();
+
 /** ★ 兼容性：不用 `fs.readdirSync(dir,{recursive:true})`（Node ≥20.1 才有），自己走一遍 */
 function walkFiles(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
