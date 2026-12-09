@@ -994,8 +994,30 @@
   };
 
   /* =======================================================================
-     11 fatal —— 兜底：任何未捕获错误都不留白屏
+     11 fatal —— 兜底错误提示
+     ★ 实测踩过的坑（用户反馈：选门店时整页变成错误页）：
+       浏览器装了 MetaMask / 钱包类扩展时，扩展注入的脚本会在页面里抛
+       `Failed to connect to MetaMask` 之类的 **unhandledrejection**；
+       早期版本把它当成「数据加载失败」，直接调用 RM.showFatal 把整页内容替换成
+       「Terjadi kesalahan saat memuat data: Failed to connect to MetaMask」——
+       任何交互（例如选门店）都可能撞上。
+     ★ 现在的口径：
+       · 全局 handler **只记日志、绝不替换页面**；
+       · 明确来自第三方（钱包/扩展）的报错直接忽略；
+       · 页面级的「数据加载失败」由各页面模块自己的 catch 处理（空态 / 局部提示），
+         需要整块提示时再显式调用 RM.showFatal(msg)。
      ======================================================================= */
+  /** 第三方注入脚本（钱包扩展等）的报错特征：命中就完全不理它 */
+  var FOREIGN_ERR = /metamask|ethereum|chrome-extension:\/\/|moz-extension:\/\/|safari-extension|webkit-masked-url|inpage|tronlink|coinbase|phantom|solana|walletconnect|keplr|okxwallet/i;
+  function isForeignError(e) {
+    try {
+      var reason = e && e.reason;
+      var msg = String((e && e.message) || (reason && reason.message) || reason || e || '');
+      var stack = String((e && e.filename) || (reason && reason.stack) || '');
+      return FOREIGN_ERR.test(msg) || FOREIGN_ERR.test(stack);
+    } catch (x) { return true; }
+  }
+
   RM.showFatal = function (msg) {
     var host = document.getElementById('pdp-root') || document.getElementById('cart-root') ||
       document.getElementById('order-root') || document.querySelector('main');
@@ -1004,11 +1026,14 @@
     host.innerHTML = '<div class="alert err" style="margin:24px 0">Terjadi kesalahan saat memuat data: ' + esc(msg) +
       '<br><small>Coba muat ulang halaman. Kalau tetap gagal, periksa koneksi ke /data/.</small></div>';
   };
+
   window.addEventListener('error', function (e) {
-    if (e && e.message) RM.showFatal(e.message);
+    if (isForeignError(e)) { console.warn('[rm] diabaikan（第三方脚本报错）：' + ((e && e.message) || '')); return; }
+    console.warn('[rm] 页面脚本报错：' + ((e && e.message) || 'unknown'));   // 只记日志，不替换页面
   });
   window.addEventListener('unhandledrejection', function (e) {
     var r = e && e.reason;
-    RM.showFatal((r && (r.message || r)) || 'unknown');
+    if (isForeignError(e)) { console.warn('[rm] diabaikan（第三方脚本未处理拒绝）：' + ((r && r.message) || r || '')); return; }
+    console.warn('[rm] 未处理的 Promise 拒绝：' + ((r && r.message) || r || 'unknown'));   // 只记日志
   });
 })();

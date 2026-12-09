@@ -46,6 +46,7 @@
 | 商品详情 | `/p/<slug>/ps--<id>`（兼容 `/p/<id>`、`/is--<id>`） | 图集（多图 + 缩略图 + 手机 `1/N` 计数 + 返回圆钮）+ 价格（划线 / `-N%` / `Hemat`）+ 评分 pill + 已售 + 卖点 chip + Highlight + 数量步进 + `Tambah ke Keranjang` / `Beli Sekarang` + **`Ambil di toko`（20 家门店，**下拉选择器**：点一下展开、选一家即生效，不再铺一列每行都能点）** + 卖家卡（Ranch Market / Toko Resmi / 4.8）+ 保障条 + 4 tab（**Detail / Spesifikasi / Ulasan / Rekomendasi**）+ 吸底购买条。Ulasan 有**真实评分分布条**与**真实评论**（头像/姓名/星级/日期/正文/评论图/有用数/已验证买家）+ 加载更多 |
 | 商品页卖点不重复 | 每个卖点全页**只出现一次**：`Gratis ongkir` → 配送行；`Ambil di toko` → 门店选择块标题；`Pasti original` / `Disediakan Ranch Market` / `Klaim barang segar 24 jam` → 保障条；促销标签（`Hot Deal` / `Best selling` / `Hadiah gratis`…）→ 卖点 chip；**折扣百分比只在价格角标出现一次**。`_recon/qa-pdp.mjs` 逐条断言计数 = 1 |
 | 无「Varian」区块 | 本店 17,220 件商品**全部单规格**（实测 `itemCount>1`: 0、`hasVariants=true`: 0、`expandedProducts`: 0），源站 PDP 也不会出现变体选择器 —— 本站**不显示变体区块**（早期那版不可点的展示项已删除） |
+| **全局兜底不再「整页替换」** | 浏览器装了 MetaMask / 钱包类扩展时，扩展注入的脚本会在页面里抛 `Failed to connect to MetaMask` 之类的 **unhandledrejection**；早期版本把它当成数据加载失败 → 整页被替换成 `Terjadi kesalahan saat memuat data`（实测：选门店等任意交互都可能中招）。现在全局 `error` / `unhandledrejection` **只记 console 日志、绝不替换页面**，并显式忽略第三方（`metamask/ethereum/*-extension/inpage/walletconnect…`）报错；页面级数据失败由各页面自己的 `catch` 给空态 / 局部提示。回归测试：`qa-pdp.mjs` 里人工派发 MetaMask 类报错后断言「页面未替换、标题还在、门店选择与 tab 仍正常」 |
 | 搜索 | `/search?q=` | 全量本地索引 17,220 件：多词包含匹配 + 品牌/价格/评分筛选 + 6 种排序 + 分页；`milk`、`ayam`、`attack`、`smeg`、`riverland`、`usda` 等真能搜出商品 |
 | 购物车 | `/cart` | 按店铺分组、改数量/删除、原价与节省、合计、`Buat pesanan`；手机吸底条 |
 | 结账页 | `/checkout` | 契约 §3 head 三段 + §4 DOM；地址 / **Ambil di toko（20 家门店）** 二选一；支付方式**只有 Kartu Kredit / Debit**（卡字段首屏常驻），**无 COD** |
@@ -244,7 +245,7 @@ node scripts/fetch-policy.mjs     # 条款正文（断点续跑）
 ```
 [verify]      pass=108 fail=0     # 契约 §9 十条 + §8 禁止清单 + 路由 + 资源 + 数据 + 会员接口口径
 [e2e 真浏览器] pass=32  fail=0     # 首页→巨菜单→商品页→加购→购物车→结账→Purchase→成功页→搜索 全链路
-[qa-pdp]      pass=13  fail=0     # 门店下拉选择器 / 选中即生效 / 卖点各只出现一次 / Varian 已移除
+[qa-pdp]      pass=17  fail=0     # 门店下拉 / 选中即生效 / 卖点各一次 / Varian 已移除 / 第三方(MetaMask)报错不替换页面
 [qa-hot]      pass=7   fail=0     # 热销专区价格口径（6 折 × 6 处一致）
 [qa 桌面]      16 页：控制台错误 0 / 横向溢出 0 / 图片坏链 0
 [qa 手机 390]   9 页：控制台错误 0 / 横向溢出 0 / 图片坏链 0

@@ -437,6 +437,30 @@ head 三段顺序、6 个固定 id、`#bp-submit` 无 `disabled`、`checkout.js`
 `H\303\244agen-Dazs`、`\302\240`（NBSP）、`\342\200\223`（–）等。`parse.mjs` 现在按「连续八进制转义 → 字节序列 → UTF-8」还原（解不出 UTF-8 就原样保留，避免误伤），
 描述/规格/评论文本统一清洗；**1,407 处已修复**，页面上现在显示 `Häagen-Dazs` 而不是 `H\303\244agen-Dazs`。
 
+## 26. 第七轮：修「选门店弹整页错误」——第三方扩展报错被我方兜底误判
+
+**现象**：在商品页选择门店时，整页被替换成
+`Terjadi kesalahan saat memuat data: Failed to connect to MetaMask / Coba muat ulang halaman. Kalau tetap gagal, periksa koneksi ke /data/.`
+
+**根因**：那段文案来自 `app.js` 的 `RM.showFatal()`，而它被挂在了全局 `unhandledrejection` 上。
+浏览器装了 **MetaMask / 钱包类扩展**时，扩展注入的脚本会在页面里抛出 `Failed to connect to MetaMask`
+这类未处理拒绝 —— 与本站数据无关，却被当成「数据加载失败」，于是把整页内容换成了错误页。
+（所以任何交互都可能触发，包括点门店下拉。）
+
+**修复**（`site/assets/app.js` 第 11 段）：
+
+| 改动 | 说明 |
+|---|---|
+| 全局 handler **只记日志** | `window.addEventListener('error' / 'unhandledrejection', …)` 只 `console.warn`，**不再调用 `RM.showFatal`**，页面内容永不被替换 |
+| 显式忽略第三方报错 | 命中 `metamask / ethereum / chrome-extension: / moz-extension: / inpage / tronlink / coinbase / phantom / solana / walletconnect / keplr / okxwallet` 的报错直接跳过并标注「diabaikan（第三方脚本报错）」 |
+| 页面级失败仍友好 | 各页面模块自己的 `catch` 给 `.empty` 空态或局部提示；只有明确需要整块提示时才显式调用 `RM.showFatal(msg)` |
+
+**回归测试**（`_recon/qa-pdp.mjs`，17/17 全绿）：人工派发 MetaMask 类 `unhandledrejection` + `ErrorEvent` 后断言
+「`[data-fatal]` 不存在、错误文案不出现、商品标题还在、门店下拉仍能选、4 个 tab 完好」。
+
+> 同时也修了测试脚本自身的一个状态残留问题：`qa-purchase.mjs` 之前会沿用上一次的会话单号，
+> 导致 `RM.auth.addOrder` 去重后误判「订单没落库」；现在每次跑会先清 `rm_order_current` / `rm_orders`（5/5 通过）。
+
 
 ---
 
