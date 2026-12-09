@@ -319,7 +319,8 @@ curl -s https://<站点>/build.json           # buildId / 构建时间 / 各 ass
 
 | 症状 | 原因与处理 |
 |---|---|
-| 线上还是旧内容（例如 `curl -s https://站点/assets/app.js` 里 `fbPixelId` 仍是占位、HTML 里没有 `?v=`） | 说明 **Cloudflare 没有部署最新提交**：去 Pages → 项目 → **Deployments** 看最近一次构建是失败还是没触发；失败就看日志（构建脚本已兼容 Node 18/20/22，并且第一行会打印 `[build] node vX…`）；没触发就手动 **Retry deployment** 或再推一次 |
+| Pages 构建日志出现 `/bin/sh: N: not found` + `Exit with error code: 127`，**在装 Node 那一步就失败** | `.nvmrc` 必须是**单行版本号**（如 `22`），里面**不能有注释/多行/空行** —— Cloudflare（asdf）把整个文件内容当版本号执行。本项目已踩过这个坑，且 `scripts/build.mjs` 现在带**构建前预检**会直接拦住（本地就能发现，不用等上线） |
+| 线上还是旧内容（例如 `curl -s https://站点/assets/app.js` 里 `fbPixelId` 仍是占位、HTML 里没有 `?v=`） | 说明 **Cloudflare 没有部署最新提交**：去 Pages → 项目 → **Deployments** 看最近一次构建是失败还是没触发；失败就看日志（构建首行会打印 `[build] node vX…`）；没触发就手动 **Retry deployment** 或再推一次 |
 | 同一个站的两个域名（自定义域 vs `*.pages.dev`）表现不一致 | 先比对两边的 `/build.json` 与 `/assets/app.js` 哈希 —— 通常其中一个是**浏览器/CDN 缓存**（本站 `/assets/*` 已按内容哈希版本化，HTML 一律 `must-revalidate`，强刷即可）；若哈希真不同，说明两个域名没指向同一个部署 |
 | 像素不生效（Pixel Helper 显示没像素 / 控制台 CSP 报错） | 🔴 `script-src` 必须放行 `https://connect.facebook.net`、`connect-src` 放行 facebook 域（本仓库已配好）；再确认 `fbPixelId` 不是占位，且**改的是带 ★ 标记那一行**（早期版本标头注释里也写过同样的赋值，改到注释上不会生效） |
 | 控制台看到 `[rm] build … · pixel belum dikonfigurasi` | 说明线上那份 app.js 的像素还是占位 → 见上一条「没有部署最新提交」 |
