@@ -24,9 +24,25 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(import.meta.dirname, '..');
+/** ★ 兼容性：不用 `import.meta.dirname`（Node ≥20.11 才有）——Cloudflare Pages 若跑 Node 18
+ *  会直接报 undefined，构建失败 → 站点一直挂旧部署（这就是「推了但线上没变」的常见原因）。 */
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
+
+/* 构建环境自报家门：Cloudflare 上构建失败时，看一眼日志就知道跑的是哪个 Node（Node 18/20/22 都支持） */
+console.log(`[build] node ${process.version} · ${process.platform} · root=${ROOT}`);
+
+/** ★ 兼容性：不用 `fs.readdirSync(dir,{recursive:true})`（Node ≥20.1 才有），自己走一遍 */
+function walkFiles(dir, out = []) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walkFiles(p, out);
+    else out.push(p);
+  }
+  return out;
+}
 
 /** 需要「目录形式」输出的页面（不带 .html 的路由） */
 const DIR_PAGES = [
@@ -84,7 +100,45 @@ for (const alias of Object.keys(DIR_ALIAS)) {
   fs.copyFileSync(src, path.join(dir, 'index.html'));
 }
 
-/* ⑥ robots + sitemap（sitemap 用类目树与 Katalog 生成真实可点的路由） */
+/* ⑥ 资源版本化（★ 关键：避免用户浏览器继续跑旧 JS/CSS —— 实测踩过「改了代码但页面还是旧行为」）
+     · 给每个 /assets/*.js|.css 引用加上 ?v=<内容哈希前 8 位>
+     · 往每个 HTML 注入 <meta name="rm-build"> 版本戳（前端会打到 console 与页脚，便于远程确认跑的是哪一版）
+     · 写 dist/build.json 记录本次构建 */
+const crypto = await import('node:crypto');
+const assetsDir = path.join(DIST, 'assets');
+const assetHash = new Map();
+if (fs.existsSync(assetsDir)) {
+  for (const f of fs.readdirSync(assetsDir)) {
+    if (!/\.(js|css)$/.test(f)) continue;
+    const h = crypto.createHash('sha1').update(fs.readFileSync(path.join(assetsDir, f))).digest('hex').slice(0, 8);
+    assetHash.set('/assets/' + f, h);
+  }
+}
+const buildId = crypto.createHash('sha1')
+  .update([...assetHash.entries()].map(([k, v]) => k + v).join('|') + Date.now())
+  .digest('hex').slice(0, 8);
+let versioned = 0, htmlTouched = 0;
+for (const p of walkFiles(DIST)) {
+  if (!p.endsWith('.html')) continue;
+  let html = fs.readFileSync(p, 'utf8');
+  const before = html;
+  html = html.replace(/(src|href)="(\/assets\/[^"?]+)"/g, (m, attr, url) => {
+    const h = assetHash.get(url);
+    if (!h) return m;
+    versioned++;
+    return attr + '="' + url + '?v=' + h + '"';
+  });
+  if (html.indexOf('name="rm-build"') < 0) {
+    html = html.replace(/<head>/i, '<head>\n<meta name="rm-build" content="' + buildId + '">');
+  }
+  if (html !== before) { fs.writeFileSync(p, html, 'utf8'); htmlTouched++; }
+}
+fs.writeFileSync(path.join(DIST, 'build.json'), JSON.stringify({
+  buildId, builtAt: new Date().toISOString(), assets: Object.fromEntries(assetHash),
+}, null, 1), 'utf8');
+console.log(`[build] 资源版本化：${assetHash.size} 个 assets，改写 ${versioned} 处引用（${htmlTouched} 个 HTML），build=${buildId}`);
+
+/* ⑦ robots + sitemap（sitemap 用类目树与 Katalog 生成真实可点的路由） */
 fs.writeFileSync(path.join(DIST, 'robots.txt'), 'User-agent: *\nAllow: /\nSitemap: /sitemap.xml\n', 'utf8');
 let urls = ['/', '/produk', '/katalog', '/voucher', '/store', '/search', '/cart', '/login', '/register', '/policy'];
 try {
@@ -102,6 +156,12 @@ fs.writeFileSync(path.join(DIST, 'sitemap.xml'),
   '\n</urlset>\n', 'utf8');
 
 const { n, bytes } = countFiles(DIST);
+// 把文件数与体积补进 build.json（构建后写一次，供排查用）
+try {
+  const bj = JSON.parse(fs.readFileSync(path.join(DIST, 'build.json'), 'utf8'));
+  bj.files = { n, bytes };
+  fs.writeFileSync(path.join(DIST, 'build.json'), JSON.stringify(bj, null, 1), 'utf8');
+} catch (e) {}
 console.log(`[build] dist/ ${n} 个文件, ${(bytes / 1048576).toFixed(1)} MB`);
 console.log(`[build] 目录形式页面 ${DIR_PAGES.length} 个；/bp/ 已原样复制；_headers 已铺到根`);
 if (n > 20000) console.warn('[build] ⚠ 文件数超过 Cloudflare Pages 单次部署上限 20,000，需要合并数据分片');

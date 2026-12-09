@@ -932,8 +932,7 @@
     setupSticky(m);
   }
 
-  function renderEmpty(title, sub) {
-    if (elCrumb) elCrumb.innerHTML = '<a href="/">Beranda</a><span class="sep">›</span><span>' + esc(title) + '</span>';
+  function renderEmpty(title, sub) {    if (elCrumb) elCrumb.innerHTML = '<a href="/">Beranda</a><span class="sep">›</span><span>' + esc(title) + '</span>';
     if (elSticky) { elSticky.hidden = true; elSticky.style.display = 'none'; }
     if (!elRoot) return;
     elRoot.setAttribute('aria-busy', 'false');
@@ -946,17 +945,36 @@
   }
 
   /* ------------------------------------------------------------ 11. 启动 */
+  /** 数据慢时的**非破坏性**提示：只在骨架屏里加一行「还在加载 + 重试」，
+   *  ★ 绝不替换已有内容（旧版是 15s 后整块 renderEmpty，网络慢的用户会看到「页面崩了」——实测踩过） */
+  function slowNotice(show) {
+    var box = elRoot && elRoot.querySelector('#pdp-slow');
+    if (!show) { if (box) box.remove(); return; }
+    if (box || state.model) return;
+    var d = document.createElement('div');
+    d.id = 'pdp-slow';
+    d.className = 'alert info';
+    d.style.margin = '12px 0';
+    d.innerHTML = 'Masih memuat data produk… koneksi kamu mungkin lambat. ' +
+      '<button type="button" class="btn ghost sm" id="pdp-retry" style="margin-left:8px">Coba lagi</button>';
+    elRoot.insertBefore(d, elRoot.firstChild);
+    var b = d.querySelector('#pdp-retry');
+    if (b) b.addEventListener('click', function () { location.reload(); });
+  }
+
   function boot() {
+    state.booted = true;                       // 便于远程诊断（RM.pdpDebug()）
     var ID = resolveId();
+    state.id = ID;
     if (!ID || ID.length < 3) {
       renderEmpty('Produk tidak ditemukan', 'URL tidak memuat ID produk yang valid.');
       return;
     }
-    // 看门狗：数据一直没到就换成可读空态，不留骨架白屏
+    // 看门狗：**只提示、不清屏**（30 秒仍未到 → 骨架屏顶端加一行可读提示 + 重试按钮）
     var watchdog = setTimeout(function () {
-      if (state.model) return;
-      renderEmpty('Gagal memuat produk', 'Data produk tidak merespons. Periksa koneksi lalu muat ulang halaman ini.');
-    }, 15000);
+      state.watchdogFired = true;
+      if (!state.model) slowNotice(true);
+    }, 30000);
 
     Promise.all([
       RM.data.byId(ID),                                        // 索引行；不在索引里 → null
@@ -965,6 +983,7 @@
       RM.data.pd(ID).catch(function () { return null; }),      // 详情桶（描述/规格/评分分布）
     ]).then(function (r) {
       clearTimeout(watchdog);
+      slowNotice(false);
       var row = r[0], store = r[1], cats = r[2], pd = r[3];
       if (!row) {
         renderEmpty('Produk tidak ditemukan', 'Produk dengan ID ' + ID + ' tidak ada di katalog Ranch Market.');
@@ -985,9 +1004,24 @@
       try { RM.pixel.viewContent(row); } catch (e) {}           // ★ 打开商品页必须打 ViewContent
     }).catch(function (e) {
       clearTimeout(watchdog);
-      renderEmpty('Gagal memuat data produk', String((e && e.message) || e || 'unknown'));
+      slowNotice(false);
+      // 只有「确实拿不到商品行」时才显示失败空态；且把原因一并写出来，便于远程排查
+      state.lastError = String((e && e.message) || e || 'unknown');
+      console.warn('[pdp] 数据加载失败：' + state.lastError);
+      renderEmpty('Gagal memuat data produk', state.lastError + ' — periksa koneksi lalu muat ulang halaman ini.');
     });
   }
+
+  /* 远程诊断（控制台执行 `RM.pdpDebug()` 即可看到本页加载状态；用户反馈问题时贴这一行就够） */
+  RM.pdpDebug = function () {
+    return {
+      build: RM.build, id: state.id || null, booted: !!state.booted,
+      watchdogFired: !!state.watchdogFired, model: !!state.model,
+      gallery: (state.gallery || []).length, store: !!state.store, pd: !!state.pd,
+      pickupOptions: document.querySelectorAll('#pdp-pickup-select option').length,
+      fatal: !!document.querySelector('[data-fatal="1"]'), lastError: state.lastError || null,
+    };
+  };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

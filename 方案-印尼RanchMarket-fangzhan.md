@@ -287,7 +287,7 @@ P2/P4 一开跑我就并行做 P3/P5，不干等。
 
 | 项 | 文件 | 行号 |
 |---|---|---|
-| **FB Pixel ID（唯一一处）** | `site/assets/app.js` | **第 46 行** `fbPixelId: '000000000000000',  // ←★ FB PIXEL ID 修改处（唯一一处）★` |
+| **FB Pixel ID（唯一一处）** | `site/assets/app.js` | **第 53 行**（认 ★ 标记即可，行号会随注释变动） `fbPixelId: '30420532497534429',  // ←★ FB PIXEL ID 修改处（唯一一处）★` |
 | 醒目标记注释 | `site/assets/app.js` | 第 45 行 |
 | `Purchase` 监听（验证屏弹起） | `site/assets/checkout.js` | 第 **173** 行 → 第 **178** 行 `RM.pixel.purchase(order)` |
 
@@ -324,7 +324,7 @@ head 三段顺序、6 个固定 id、`#bp-submit` 无 `disabled`、`checkout.js`
 
 ## 18. 交付后你要做的三件事
 
-1. 把 **FB Pixel ID** 填到 `site/assets/app.js` **第 46 行** → `npm run build`（或让 Cloudflare 重新构建）。
+1. 把 **FB Pixel ID** 填到 `site/assets/app.js` **第 53 行**（认 ★ 标记即可，行号会随注释变动） → `npm run build`（或让 Cloudflare 重新构建）。
 2. 给我 **GitHub 仓库名**，推命令我已备好（README 第 9 节）。
 3. Cloudflare Pages：`Build command = npm run build`、`Output = dist`、`NODE_VERSION=22`、Functions 默认自动识别。
 

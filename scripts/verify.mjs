@@ -93,6 +93,12 @@ ok('结账页无 iframe{display:none}', !/iframe\s*\{[^}]*display\s*:\s*none/.te
 console.log('§7 CSP 铁律 / §8 禁止清单');
 const csp = co.headers.get('content-security-policy') || '';
 ok('script-src 含 unsafe-inline 且无 nonce/sha256', /script-src[^;]*'unsafe-inline'/.test(csp) && !/nonce-|sha256-/.test(csp));
+/* ★ Facebook Pixel 必须放行（否则 fbevents.js 被 CSP 拦掉 → 像素完全不工作） */
+ok('CSP script-src 放行 https://connect.facebook.net（像素脚本）',
+  /script-src[^;]*https:\/\/connect\.facebook\.net/.test(csp), (csp.match(/script-src[^;]*/) || [''])[0].slice(0, 120));
+ok('CSP connect-src 放行 facebook 域（事件回传）',
+  /connect-src[^;]*connect\.facebook\.net/.test(csp) && /connect-src[^;]*facebook\.com/.test(csp));
+ok('CSP img-src 放行 https:（facebook.com/tr 像素请求）', /img-src[^;]*https:/.test(csp));
 ok("base-uri 'self'", /base-uri 'self'/.test(csp));
 ok('无 sandbox 指令', !/;\s*sandbox/.test(csp) && !csp.includes("sandbox "));
 ok('无 require-trusted-types-for', !csp.includes('require-trusted-types-for'));

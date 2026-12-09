@@ -11,6 +11,9 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
   "description": "Ranch Market (blibli official store RAM-70107) 1:1 storefront clone - static site + Cloudflare Pages Functions + /bp checkout connector",
   "scripts": {
     "build": "node scripts/build.mjs",

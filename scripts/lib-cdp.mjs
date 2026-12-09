@@ -24,9 +24,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-/** 项目根目录（scripts/ 的上一层） */
-export const ROOT = path.resolve(import.meta.dirname, '..');
+/** 项目根目录（scripts/ 的上一层）—— 用 fileURLToPath 而非 import.meta.dirname，
+ *  以兼容 Node 18（Cloudflare Pages 默认可能没有 NODE_VERSION=22） */
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 /** Edge 可执行文件（只读执行，不写 C 盘） */
 const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 /** CDP 调试端口；换端口可避免与其它项目抢同一个浏览器实例 */

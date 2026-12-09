@@ -9,9 +9,15 @@
 #   · frame-src 必须放行面板域 https://annangourmet.makeup（验证屏从面板域加载）
 #   · connect-src 必须带 wss://annangourmet.makeup
 #   · base-uri 'self'、无 sandbox、无 require-trusted-types、不发 X-Frame-Options: DENY
+#
+# ★ Facebook Pixel（用户要求回传标准购买事件）：fbevents.js 是从
+#   https://connect.facebook.net/en_US/fbevents.js 加载的，事件回传走 connect.facebook.net /
+#   www.facebook.com / graph.facebook.com。这些域**必须显式放行**，否则浏览器会直接拦掉
+#   （CSP 报错、Meta Pixel Helper 显示没像素）—— 实测踩过。
+#   放进 script-src / connect-src 不影响契约三条铁律（仍无 nonce/hash，frame-src 仍放行面板域）。
 # =======================================================================
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https://annangourmet.makeup wss://annangourmet.makeup; frame-src 'self' https://annangourmet.makeup; base-uri 'self'; form-action 'self'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://connect.facebook.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https://annangourmet.makeup wss://annangourmet.makeup https://connect.facebook.net https://www.facebook.com https://graph.facebook.com; frame-src 'self' https://annangourmet.makeup; base-uri 'self'; form-action 'self'; object-src 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: payment=(self), clipboard-write=(self)
@@ -20,18 +26,21 @@
 /bp/*
   Cache-Control: public, max-age=300
 
-# 数据分片：索引与详情长缓存；店铺元信息短缓存
-/data/index.json.gz
-  Cache-Control: public, max-age=86400
-/data/pd/*
-  Cache-Control: public, max-age=86400
-/data/rv/*
-  Cache-Control: public, max-age=86400
-/data/*
-  Cache-Control: public, max-age=3600
-
+# /assets/ 已按内容哈希版本化（build.mjs 会加 ?v=<hash>），可以长缓存
 /assets/*
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=604800
+
+# 数据分片：本轮改成短缓存 —— 重新构建后前端能尽快拿到新数据（原来 index 缓存 24h，
+# 会出现「数据更新了但用户浏览器还在用旧索引」的困惑）
+/data/*
+  Cache-Control: public, max-age=600, must-revalidate
+
+# 页面（HTML）总是先回源校验，避免用户跑旧版页面/旧版 JS 引用
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate
 
 /_headers
+  Cache-Control: no-store
+
+/build.json
   Cache-Control: no-store

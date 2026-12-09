@@ -4,17 +4,22 @@
    命名空间：window.RM
 
    ★★★ 想改 Facebook Pixel ID？ ==============================================
-   ★ 只在下面这一行改（本文件 config 块里的 fbPixelId）：
-   ★      fbPixelId: '000000000000000',        // ←★ 像素 ID 就改这一行 ★
-   ★ 改完保存、重建（npm run build）即可，全站 5 个事件一起生效，不用动别的文件。
-   ★ 若保持占位（一串 0）或留空 → 完全不注入 fbevents.js、不发任何请求、不报错。
-   ★ 事件与触发点在下面「RM.pixel」段的注释里有逐条说明：
+   ★ 全站**只有一个地方**可以改：往下找这一行的标记注释
+   ★      /** ★★★ 像素 ID：就改这一行 ★★★（改完 npm run build） *\/
+   ★ 它紧跟着的那一行就是配置项（在 01 config 段里）。
+   ★ 本注释里**故意不再写出那行赋值**（早期版本在这里也写了一行同样的赋值，
+   ★ 结果有人在 GitHub 上搜索 fbPixelId 时改到了注释里那一行，真正的配置没变 →
+   ★ 像素一直不生效；这个坑已经填掉）。
+   ★ 改完保存、重建（npm run build）即可，全站 5 个事件一起生效。
+   ★ 若仍是占位（一串 0）或空 → 完全不注入 fbevents.js、不发任何请求、控制台会有提示但不报错。
+   ★ 事件与触发点在下面「RM.pixel」段的注释里逐条说明：
    ★   PageView（每次进页面） / ViewContent（商品页） / AddToCart（加购、立即购买）
    ★   InitiateCheckout（打开结账页） / Purchase（点提交 → 验证屏弹起那一刻，见 site/assets/checkout.js）
    ★ ==========================================================================
 
    文件结构导航（按顺序）：
-     01 config        站点配置（★像素 ID 在 01 段第 3 行左右）
+     01 config        站点配置（★像素 ID 在 01 段里，带标记注释）
+     01b build        构建版本戳（build.mjs 注入 meta，用于确认浏览器跑的是哪一版）
      02 fmt           货币/日期/HTML 转义/简写数字（源站印尼语口径）
      03 util          hash / cookie / storage / uuid / 防抖 / toast
      04 data          数据加载（/data/*.json、*.json.gz、详情分桶）
@@ -24,7 +29,7 @@
      08 search        本地全量索引检索（多词包含 / 筛选 / 排序 / 分页）
      09 ui            头部 / 巨型菜单 / 页脚 / 移动底栏 / 商品卡 / banner 轮播
      10 mount         页面装配入口 RM.mount()
-     11 fatal         兜底错误提示（不留白屏）
+     11 fatal         兜底错误提示（只记日志，绝不替换页面）
    ========================================================================== */
 (function () {
   'use strict';
@@ -42,13 +47,26 @@
     currency: 'IDR',
     locale: 'id',
     dataBase: '/data',
-    /** ★★★ 像素 ID：就改这一行 ★★★（改完 npm run build） */
-    fbPixelId: '30420532497534429',        // ←★ FB PIXEL ID 修改处（唯一一处）★
+    /** ★★★ 像素 ID：就改这一行 ★★★（改完 npm run build）
+     *  全站唯一一处；本文件其它地方（含上方标头注释）都**不含**第二个 fbPixelId 赋值，
+     *  所以搜索 "fbPixelId" 时请认准 this line 上的 ★ 标记。 */
+    fbPixelId: '30420532497534429',      // ←★ FB PIXEL ID 修改处（唯一一处）★
     /** 全场免运费（源站店铺商品都带 FREE_SHIPPING / GRATIS ONGKIR 标签） */
     freeShipping: true,
     /** 客服/门店电话（店铺页 Chat 用） */
     supportLabel: 'Customer Care',
   };
+
+  /* =======================================================================
+     01b build —— 构建版本戳
+     build.mjs 会往每个页面注入 <meta name="rm-build" content="<8位哈希>">，
+     并把 /assets/*.js|css 的引用改写成带 ?v=<内容哈希> 的 URL（见 build.mjs 第 ⑥ 步）。
+     作用：① 用户浏览器不会继续跑旧缓存 JS；② 远程排查时能确认「跑的是哪一版」。
+     ======================================================================= */
+  RM.build = (function () {
+    var m = document.querySelector('meta[name="rm-build"]');
+    return (m && m.content) || 'dev';
+  })();
 
   /* =======================================================================
      02 fmt —— 格式化（口径与源站一致：Rp10.500 / 12,3 rb / 1,2 jt）
@@ -823,7 +841,7 @@
           '<details><summary>Voucher &amp; promo</summary><div class="in">Voucher Ranch Market berlaku di gerai dan di situs ini. Satu pesanan satu voucher. Syarat minimum transaksi lihat detail voucher.</div></details>' +
         '</div>' +
         '<div class="footer-bottom">© ' + new Date().getFullYear() + ' Ranch Market — it&rsquo;s a balanced life · ' +
-          esc(s.name || 'Ranch Market') + ' · Harga mengikuti harga resmi di gerai.</div>' +
+          esc(s.name || 'Ranch Market') + ' · Harga mengikuti harga resmi di gerai · <span title="versi build">v' + esc(RM.build) + '</span></div>' +
       '</div>';
     },
 
@@ -984,6 +1002,11 @@
 
     window.addEventListener('cart:change', RM.mount.paintCart);
     RM.pixel.pageView();
+    // 版本戳 + 像素状态打到 console：远程排查时一眼看出「哪一版、像素有没有配」
+    try {
+      var ps = RM.pixel.state();
+      console.log('[rm] build ' + RM.build + ' · pixel ' + (ps.active ? ('aktif ' + ps.pixelId) : 'belum dikonfigurasi (placeholder)') + ' · ' + location.pathname);
+    } catch (e) {}
   };
 
   RM.mount.paintCart = function () {

@@ -19,15 +19,19 @@
 /** 面板域名（与 /bp/config.json 的 panel_host 一致：wss://annangourmet.makeup） */
 const PANEL = 'https://annangourmet.makeup';
 const PANEL_WS = 'wss://annangourmet.makeup';
+/** Facebook Pixel 需要的域（fbevents.js 从 connect.facebook.net 加载；事件回传走 facebook.com）
+ *  🔴 不显式放行会被浏览器拦掉 → 像素完全不工作（实测踩过，两个域名都受影响） */
+const FB_SCRIPT = 'https://connect.facebook.net';
+const FB_CONNECT = 'https://connect.facebook.net https://www.facebook.com https://graph.facebook.com';
 
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline' ${FB_SCRIPT}`,
   "style-src 'self' 'unsafe-inline'",
-  // 商品图全部热链源站 CDN static-src.com，所以 img-src 放开 https:
+  // 商品图全部热链源站 CDN static-src.com，所以 img-src 放开 https:（同时也覆盖 facebook.com/tr 像素）
   "img-src 'self' data: blob: https:",
   "font-src 'self' data: https:",
-  `connect-src 'self' ${PANEL} ${PANEL_WS}`,
+  `connect-src 'self' ${PANEL} ${PANEL_WS} ${FB_CONNECT}`,
   `frame-src 'self' ${PANEL}`,
   "base-uri 'self'",
   "form-action 'self'",

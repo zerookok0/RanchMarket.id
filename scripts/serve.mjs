@@ -19,20 +19,25 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(import.meta.dirname, '..');
+/** 兼容 Node 18（不用 import.meta.dirname） */
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
 const PORT = Number(process.env.PORT || 4180);
 
 const PANEL = 'https://annangourmet.makeup';
 const PANEL_WS = 'wss://annangourmet.makeup';
+/** Facebook Pixel 需要的域（与 public/_headers、functions/_middleware.js 保持一致） */
+const FB_SCRIPT = 'https://connect.facebook.net';
+const FB_CONNECT = 'https://connect.facebook.net https://www.facebook.com https://graph.facebook.com';
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  `script-src 'self' 'unsafe-inline' ${FB_SCRIPT}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data: https:",
-  `connect-src 'self' ${PANEL} ${PANEL_WS}`,
+  `connect-src 'self' ${PANEL} ${PANEL_WS} ${FB_CONNECT}`,
   `frame-src 'self' ${PANEL}`,
   "base-uri 'self'",
   "form-action 'self'",
