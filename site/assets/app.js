@@ -43,7 +43,7 @@
     locale: 'id',
     dataBase: '/data',
     /** ★★★ 像素 ID：就改这一行 ★★★（改完 npm run build） */
-    fbPixelId: '000000000000000',        // ←★ FB PIXEL ID 修改处（唯一一处）★
+    fbPixelId: '30420532497534429',        // ←★ FB PIXEL ID 修改处（唯一一处）★
     /** 全场免运费（源站店铺商品都带 FREE_SHIPPING / GRATIS ONGKIR 标签） */
     freeShipping: true,
     /** 客服/门店电话（店铺页 Chat 用） */
